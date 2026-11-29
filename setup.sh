@@ -232,6 +232,16 @@ setup_waydroid() {
     fi
     as_root systemctl enable --now waydroid-container.service
 
+    # Docker owns the filter FORWARD chain with policy DROP; waydroid's net
+    # rules live in their own nft table and never override it, which kills
+    # internet access inside the container as soon as both are installed.
+    if need_cmd iptables && systemctl list-unit-files 2>/dev/null | grep -q '^docker.service'; then
+        as_root install -Dm644 "$DOTS/systemd/waydroid-docker-forward.service" \
+            /etc/systemd/system/waydroid-docker-forward.service
+        as_root systemctl enable --now waydroid-docker-forward.service 2>/dev/null \
+            || warn "Failed to enable waydroid-docker-forward.service"
+    fi
+
     if need_cmd waydroid-extras; then
         as_root waydroid-extras install libndk
         as_root waydroid-extras install libhoudini
