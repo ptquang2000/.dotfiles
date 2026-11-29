@@ -1,0 +1,16 @@
+[Unit]
+Description=Allow Waydroid forwarding through Docker's DROP-policy FORWARD chain
+Documentation=https://docs.docker.com/engine/network/firewall-iptables/
+After=docker.service waydroid-container.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -i waydroid0 -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -i waydroid0 -j ACCEPT'
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -o waydroid0 -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -o waydroid0 -j ACCEPT'
+ExecStop=/bin/sh -c 'iptables -D DOCKER-USER -i waydroid0 -j ACCEPT 2>/dev/null || true'
+ExecStop=/bin/sh -c 'iptables -D DOCKER-USER -o waydroid0 -j ACCEPT 2>/dev/null || true'
+
+[Install]
+WantedBy=multi-user.target
