@@ -1,0 +1,9 @@
+#!/bin/sh
+# copy -- copy stdin to the system clipboard, for tmux copy mode.
+# One tmux.conf serves Arch (Wayland), WSL and macOS, so the tool is picked here.
+if command -v clip.exe >/dev/null 2>&1; then exec clip.exe
+elif command -v pbcopy >/dev/null 2>&1; then exec pbcopy
+elif command -v wl-copy >/dev/null 2>&1; then exec wl-copy
+elif command -v xclip >/dev/null 2>&1; then exec xclip -selection clipboard
+fi
+cat >/dev/null
