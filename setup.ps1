@@ -181,6 +181,9 @@ foreach ($j in $junctions) {
     New-DotfilesJunction -Source $j.Source -Target $j.Target
 }
 
+Write-Section "Link agent skills"
+& (Join-Path $ScriptRoot 'skills\link.ps1')
+
 Write-Section "Import scoop packages"
 $ScoopJson = Join-Path $ScriptRoot 'packages\scoop.json'
 if (-not (Test-Path -LiteralPath $ScoopJson)) {
