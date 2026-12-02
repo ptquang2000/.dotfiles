@@ -1,3 +1,14 @@
+# .zshrc -- ZDOTDIR is ~/.config/zsh, so this is the rc zsh reads; ~/.zshrc is
+# sourced at the bottom as the machine-local hook.
+#
+# One file for Arch, WSL and macOS, and for the ~/.opswat checkout, which links
+# this one. A line for one terminal or tool runs only where that thing is.
+#
+# The plugins are sourced relative to this file -- %x is the only reliable way
+# to get its path, since $0 in a top-level rc is the shell name, not the file --
+# so they load from wherever the checkout is linked rather than from a
+# hardcoded ~/.config/zsh that is only right once setup.sh has run.
+
 HISTSIZE=10000
 SAVEHIST=10000
 
@@ -18,15 +29,17 @@ setopt inc_append_history
 setopt share_history
 setopt no_list_ambiguous
 
-# where install.sh links _virutil; zsh-autocomplete below runs compinit, so
-# this has to come first
+# where setup links zsh completions (_virutil); zsh-autocomplete below runs
+# compinit, so this has to come first
 fpath+=( "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions" )
 
-source ~/.config/zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
-source ~/.config/zsh/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
-source ~/.config/zsh/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
-source ~/.config/zsh/zsh-autocomplete/zsh-autocomplete.plugin.zsh
-source ~/.config/zsh/themes/minimal.zsh-theme
+ZSH_CFG="${${(%):-%x}:A:h}"
+
+source $ZSH_CFG/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
+source $ZSH_CFG/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
+source $ZSH_CFG/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
+source $ZSH_CFG/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+source $ZSH_CFG/themes/minimal.zsh-theme
 
 bindkey "^[[A"			history-substring-search-up
 bindkey "^[[B" 			history-substring-search-down
@@ -70,4 +83,6 @@ if [ -f $HOME/.zshrc ]; then
 fi
 
 # opencode
-export PATH=$HOME/.opencode/bin:$PATH
+if [[ -d $HOME/.opencode/bin ]]; then
+  export PATH=$HOME/.opencode/bin:$PATH
+fi
