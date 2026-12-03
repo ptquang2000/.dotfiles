@@ -2,3 +2,9 @@ fcitx5/conf
 .claude
 mpv/cache
 opencode/service.json
+
+# zsh state
+zsh/.zsh_history
+zsh/.zsh_sessions/
+zsh/.zcompdump*
+zsh/.zcompcache/
