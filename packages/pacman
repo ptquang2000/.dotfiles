@@ -74,10 +74,7 @@ mpv
 sddm
 
 # --- documents ----------------------------------------------------------
-# texlive-basic
-# texlive-binextra
-# texlive-latex
-# texlive-latexextra
+typst
 
 # --- system -------------------------------------------------------------
 reflector
