@@ -208,9 +208,9 @@ Refresh-Path
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     throw "winget is not available on PATH. Re-run this script in a fresh shell."
 }
-$VsConfig = Join-Path $ScriptRoot '.vsconfig'
+$VsConfig = Join-Path $ScriptRoot 'packages\.vsconfig'
 if (-not (Test-Path -LiteralPath $VsConfig)) {
-    throw ".vsconfig not found next to this script at: $VsConfig"
+    throw ".vsconfig not found in packages at: $VsConfig"
 }
 $WingetData = Get-Content -LiteralPath $WingetJson -Raw | ConvertFrom-Json
 foreach ($source in $WingetData.Sources) {
