@@ -1,6 +1,12 @@
 #Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 
+# Native tools report failure through $LASTEXITCODE. Stop PowerShell 7.4+
+# from converting their stderr output into terminating errors.
+if (Get-Variable -Name 'PSNativeCommandUseErrorActionPreference' -Scope Global -ErrorAction SilentlyContinue) {
+    $PSNativeCommandUseErrorActionPreference = $false
+}
+
 $ScriptRoot = $PSScriptRoot
 if (-not $ScriptRoot -and $MyInvocation.MyCommand.Path) { $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path }
 
@@ -45,8 +51,14 @@ function Install-Git {
         return
     }
     Write-Host "Installing git via scoop..."
-    scoop install git
+    # A fresh scoop install is out of date and would auto-run 'scoop update',
+    # which needs git. Skip that update until git is on PATH.
+    & scoop install git --no-update-scoop
+    if ($LASTEXITCODE -ne 0) { throw "Failed to install git via scoop (exit code $LASTEXITCODE)." }
     Refresh-Path
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        throw "git is still not available on PATH after installation. Open a new shell and re-run."
+    }
 }
 
 function Test-IsJunction {
@@ -123,11 +135,86 @@ function Sync-Submodules {
     }
 }
 
+function Get-PackageList {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return @() }
+    @(Get-Content -LiteralPath $Path | Where-Object { $_ -match '\S' -and $_ -notmatch '^\s*#' })
+}
+
+function Install-CargoCrates {
+    $file = Join-Path $ScriptRoot 'packages\cargo'
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+        Write-Warning "cargo not found; skipping crates from $file."
+        return
+    }
+    $crates = Get-PackageList -Path $file
+    if ($crates.Count -eq 0) { return }
+    Write-Host "Installing cargo crates: $($crates -join ', ')"
+    foreach ($crate in $crates) {
+        & cargo install --locked $crate
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "cargo install failed for: $crate"
+        } else {
+            Write-Host "cargo: $crate installed."
+        }
+    }
+}
+
+function Install-NpmPackages {
+    $file = Join-Path $ScriptRoot 'packages\npm.json'
+    if (-not (Test-Path -LiteralPath $file)) { return }
+    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+        Write-Warning "npm not found; skipping npm packages from $file."
+        return
+    }
+    $deps = @((Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).dependencies.PSObject.Properties | ForEach-Object { $_.Name })
+    if ($deps.Count -eq 0) { return }
+    Write-Host "Installing npm packages: $($deps -join ', ')"
+    & npm install -g @deps
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "npm install -g failed."
+    } else {
+        Write-Host "npm packages installed."
+    }
+}
+
+function Install-PipPackages {
+    $file = Join-Path $ScriptRoot 'packages\requirements.txt'
+    if (-not (Get-Command pipx -ErrorAction SilentlyContinue)) {
+        Write-Warning "pipx not found; skipping pip packages from $file."
+        return
+    }
+    $pkgs = Get-PackageList -Path $file
+    if ($pkgs.Count -eq 0) { return }
+    Write-Host "Installing pip packages: $($pkgs -join ', ')"
+    foreach ($pkg in $pkgs) {
+        & pipx install $pkg
+        if ($LASTEXITCODE -ne 0) {
+            & pipx upgrade $pkg
+            if ($LASTEXITCODE -ne 0) { Write-Warning "pipx failed for: $pkg" }
+        }
+    }
+}
+
 Write-Section "Install Scoop"
 Install-Scoop
 
 Write-Section "Install Git"
 Install-Git
+
+Write-Section "Update Scoop"
+Refresh-Path
+if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+    throw "scoop is not available on PATH. Re-run this script in a fresh shell."
+}
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    & scoop update
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "scoop update failed with exit code $LASTEXITCODE; continuing with the existing buckets."
+    }
+} else {
+    Write-Warning "git not available on PATH; skipping 'scoop update'."
+}
 
 Write-Section "Ensure dotfiles repository"
 $RepoUrl = 'https://github.com/ptquang2000/.dotfiles.git'
@@ -230,6 +317,12 @@ if ($LASTEXITCODE -ne 0) {
     throw "winget import failed with exit code $LASTEXITCODE."
 }
 
+Write-Section "Install language tool packages"
+Refresh-Path
+Install-CargoCrates
+Install-NpmPackages
+Install-PipPackages
+
 'prefs_user.config', 'keys_user.config' | ForEach-Object { New-Item -ItemType HardLink -Force -Path (Join-Path (scoop prefix sioyek) $_) -Value (Join-Path $ScriptRoot "sioyek\$_") | Out-Null }
 
 Write-Section "Configure git credential helper for GitHub"
@@ -237,8 +330,14 @@ Refresh-Path
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     Write-Warning "gh not found on PATH; skipping 'gh auth setup-git'."
 } else {
-    & gh auth status *> $null
-    if ($LASTEXITCODE -ne 0) {
+    $ghLoggedIn = $false
+    try {
+        & gh auth status *> $null
+        $ghLoggedIn = ($LASTEXITCODE -eq 0)
+    } catch {
+        $ghLoggedIn = $false
+    }
+    if (-not $ghLoggedIn) {
         Write-Warning "gh is not logged in; skipping 'gh auth setup-git'. Run 'gh auth login' first."
     } else {
         & gh auth setup-git
