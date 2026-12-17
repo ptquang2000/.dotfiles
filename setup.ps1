@@ -208,8 +208,24 @@ Refresh-Path
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     throw "winget is not available on PATH. Re-run this script in a fresh shell."
 }
+$VsConfig = Join-Path $ScriptRoot '.vsconfig'
+if (-not (Test-Path -LiteralPath $VsConfig)) {
+    throw ".vsconfig not found next to this script at: $VsConfig"
+}
+$WingetData = Get-Content -LiteralPath $WingetJson -Raw | ConvertFrom-Json
+foreach ($source in $WingetData.Sources) {
+    foreach ($pkg in $source.Packages) {
+        if ($pkg.PackageIdentifier -eq 'Microsoft.VisualStudio.2022.Community') {
+            $pkg | Add-Member -NotePropertyName InitialOverrideArguments -NotePropertyValue "--passive --wait --config `"$VsConfig`"" -Force
+        }
+    }
+}
+$WingetImport = Join-Path $env:TEMP 'dotfiles-winget-import.json'
+$WingetJsonText = $WingetData | ConvertTo-Json -Depth 10
+[IO.File]::WriteAllText($WingetImport, $WingetJsonText, (New-Object Text.UTF8Encoding($false)))
+
 Write-Host "Importing packages from: $WingetJson"
-winget import -i $WingetJson --accept-package-agreements --accept-source-agreements --disable-interactivity
+winget import -i $WingetImport --accept-package-agreements --accept-source-agreements --disable-interactivity
 if ($LASTEXITCODE -ne 0) {
     throw "winget import failed with exit code $LASTEXITCODE."
 }
@@ -229,19 +245,6 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         if ($LASTEXITCODE -ne 0) { throw "gh auth setup-git failed with exit code $LASTEXITCODE." }
         Write-Host "Configured git to authenticate github.com via the GitHub CLI."
     }
-}
-
-Write-Section "Enable Cloudflare WARP"
-Refresh-Path
-$WarpCli = (Get-Command warp-cli -ErrorAction SilentlyContinue).Source
-if (-not $WarpCli) { $WarpCli = Join-Path $env:ProgramFiles 'Cloudflare\Cloudflare WARP\warp-cli.exe' }
-if (-not (Test-Path -LiteralPath $WarpCli)) {
-    Write-Warning "warp-cli not found; skipping WARP setup (install with: winget install Cloudflare.Warp)."
-} else {
-    & $WarpCli --accept-tos mode warp
-    if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to set WARP mode to warp." }
-    & $WarpCli --accept-tos connect
-    if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to connect WARP." }
 }
 
 Write-Section "Set hardware clock to UTC (dual-boot fix)"

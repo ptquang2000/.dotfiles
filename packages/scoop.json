@@ -117,10 +117,6 @@
         {
             "Name": "firefox",
             "Source": "extras"
-        },
-        {
-            "Name": "firefox-developer",
-            "Source": "versions"
         }
     ]
 }

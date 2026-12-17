@@ -6,7 +6,7 @@
     {
       "Packages": [
         {
-          "PackageIdentifier": "Cloudflare.Warp"
+          "PackageIdentifier": "RiotGames.LeagueOfLegends.VN2"
         },
         {
           "PackageIdentifier": "Microsoft.VisualStudio.2022.Community"

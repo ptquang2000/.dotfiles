@@ -25,34 +25,15 @@ curl -fsSL https://raw.githubusercontent.com/ptquang2000/.dotfiles/master/setup.
 The one-liner clones the repo to `$DOTFILES_DIR` (default `~/.dotfiles`,
 override with an env var) and provisions from there.
 
-## WSL
-
-```bash
-sudo pacman -S curl git
-curl -fsSL https://raw.githubusercontent.com/ptquang2000/.dotfiles/master/wsl.sh | bash
-```
-
 # Post-install (Linux)
 
 `setup.sh` now enables reflector, sets the timezone, configures systemd-resolved
 with a stub symlink, sets per-interface DNS (if an active interface is found),
-enables libvirt sockets, adds `$USER` to the `libvirt` group, starts the default
-libvirt network and connects Cloudflare WARP (`mode warp`). To verify after
-boot:
+enables libvirt sockets, adds `$USER` to the `libvirt` group and starts the
+default libvirt network. To verify after boot:
 
 ```bash
-resolvectl status   # Global must stay empty; active interface shows your resolvers
-warp-cli status
-warp-cli dns stats
-warp-cli dns default-fallbacks
-```
-
-## Github SSH key
-```bash
-ssh-keygen -t ed25519 -C "ptquang2000@gmail.com"
-eval "$(ssh-agent -s)"
-ssh-add ${HOME}/.ssh/id_ed25519
-cat ${HOME}/.ssh/id_ed25519.pub
+resolvectl status   # The active interface shows your resolvers
 ```
 
 ## Git global config
