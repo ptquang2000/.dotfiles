@@ -303,14 +303,6 @@ link_configs() {
     done
 
     link "$DOTS/sddm.conf.d"              "/etc/sddm.conf.d"
-
-    # No /etc/systemd/resolved.conf.d drop-ins are managed here, deliberately.
-    # systemd-resolved needs none to work, and a Global DNS= drop-in breaks
-    # `warp-cli mode warp`: warp-svc hands DNS to its proxy on 127.0.2.2, Global
-    # resolvers (especially DNSOverTLS=yes) make resolved bypass that handover,
-    # and warp-svc then fails its post-connect probe for connectivity-check.warp-svc
-    # with FailedConnectivityCheck(DNSLookupFailed). Per-interface resolvers go in
-    # NetworkManager instead.
 }
 
 setup_system_services() {
@@ -355,11 +347,6 @@ setup_system_services() {
     if need_cmd systemctl && systemctl list-unit-files 2>/dev/null | grep -q '^docker.socket'; then
         as_root systemctl enable --now docker.socket 2>/dev/null || warn "Failed to enable docker.socket"
         as_root systemctl enable --now docker.service 2>/dev/null || warn "Failed to enable docker.service"
-    fi
-
-    if need_cmd warp-cli; then
-        warp-cli --accept-tos mode warp >/dev/null 2>&1 || warn "Failed to set WARP mode to warp"
-        warp-cli --accept-tos connect >/dev/null 2>&1 || warn "Failed to connect WARP"
     fi
 
     ok "System services configured"
