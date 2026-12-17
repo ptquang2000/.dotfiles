@@ -67,6 +67,18 @@
             "Source": "main"
         },
         {
+            "Name": "cmake",
+            "Source": "main"
+        },
+        {
+            "Name": "ninja",
+            "Source": "main"
+        },
+        {
+            "Name": "llvm",
+            "Source": "main"
+        },
+        {
             "Name": "gh",
             "Source": "main"
         },
@@ -80,6 +92,14 @@
         },
         {
             "Name": "python",
+            "Source": "main"
+        },
+        {
+            "Name": "nodejs",
+            "Source": "main"
+        },
+        {
+            "Name": "pipx",
             "Source": "main"
         },
         {
