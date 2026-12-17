@@ -289,6 +289,7 @@ link_configs() {
     "$DOTS/skills/link.sh"
 
     link "$DOTS/.zshenv"          "$HOME/.zshenv"
+    link "$DOTS/user-dirs.dirs"   "$CONFIG/user-dirs.dirs"
     link "$DOTS/.bashrc"          "$HOME/.bashrc"
     link "$DOTS/gdb"              "$CONFIG/gdb"
 

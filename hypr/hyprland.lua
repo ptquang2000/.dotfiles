@@ -37,9 +37,9 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("waybar")
   hl.exec_cmd([[gsettings set org.gnome.desktop.interface gtk-theme "Adwaita:Dark"]])
   hl.exec_cmd([[gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark']])
-  hl.exec_cmd("mkdir -p " .. os.getenv("HOME") .. "/Work")
-  hl.exec_cmd("mkdir -p " .. os.getenv("HOME") .. "/Downloads")
-  hl.exec_cmd("mkdir -p " .. os.getenv("HOME") .. "/Pictures/Screenshots")
+  hl.exec_cmd("mkdir -p " .. os.getenv("HOME") .. "/work")
+  hl.exec_cmd("mkdir -p " .. os.getenv("HOME") .. "/downloads")
+  hl.exec_cmd("mkdir -p " .. os.getenv("HOME") .. "/pictures/screenshots")
   hl.exec_cmd("ghostty")
   hl.exec_cmd("firefox")
 end)
@@ -203,7 +203,7 @@ hl.bind(
 hl.bind(
   mainMod .. " + SHIFT + S",
   hl.dsp.exec_cmd(
-    [[export sspath="${HOME}/Pictures/Screenshots/$(date +'%Y%m%d_%H%M%S_grim.png')" && grim -g "$(slurp)" "$sspath" && wl-copy < "$sspath" && [ "$(notify-send -a screenshot -A default=Open -t 5000 'Screenshot' "$sspath")" = default ] && sioyek --new-window "$sspath"]]
+    [[export sspath="${HOME}/pictures/screenshots/$(date +'%Y%m%d_%H%M%S_grim.png')" && grim -g "$(slurp)" "$sspath" && wl-copy < "$sspath" && [ "$(notify-send -a screenshot -A default=Open -t 5000 'Screenshot' "$sspath")" = default ] && sioyek --new-window "$sspath"]]
   )
 )
 
