@@ -346,6 +346,19 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
+Write-Section "Disable Game DVR (ms-gamingoverlay pop-up fix)"
+$gamingKeys = @(
+    @{ Key = 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR'; Value = 'AppCaptureEnabled' }
+    @{ Key = 'HKCU\System\GameConfigStore';                            Value = 'GameDVR_Enabled' }
+)
+foreach ($entry in $gamingKeys) {
+    & reg.exe add $entry.Key /v $entry.Value /t REG_DWORD /d 0 /f | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to set $($entry.Value)=0 at $($entry.Key) with exit code $LASTEXITCODE."
+    }
+}
+Write-Host "Disabled Game DVR to stop the 'ms-gamingoverlay' error message."
+
 Write-Section "Set hardware clock to UTC (dual-boot fix)"
 $regKey = 'HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation'
 if (Test-IsAdmin) {
