@@ -35,11 +35,11 @@ fpath+=( "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions" )
 
 ZSH_CFG="${${(%):-%x}:A:h}"
 
-source $ZSH_CFG/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
 source $ZSH_CFG/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
 source $ZSH_CFG/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
 source $ZSH_CFG/zsh-autocomplete/zsh-autocomplete.plugin.zsh
 source $ZSH_CFG/themes/minimal.zsh-theme
+source $ZSH_CFG/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
 
 bindkey "^[[A"			history-substring-search-up
 bindkey "^[[B" 			history-substring-search-down
