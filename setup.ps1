@@ -346,34 +346,28 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
-Write-Section "Disable Game DVR (ms-gamingoverlay pop-up fix)"
-$gamingKeys = @(
-    @{ Key = 'HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR'; Value = 'AppCaptureEnabled' }
-    @{ Key = 'HKCU\System\GameConfigStore';                            Value = 'GameDVR_Enabled' }
-)
-foreach ($entry in $gamingKeys) {
-    & reg.exe add $entry.Key /v $entry.Value /t REG_DWORD /d 0 /f | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        throw "Failed to set $($entry.Value)=0 at $($entry.Key) with exit code $LASTEXITCODE."
+Write-Section "Import registry settings"
+$RegistryDir = Join-Path $ScriptRoot 'registry'
+$RegistryFiles = @(Get-ChildItem -LiteralPath $RegistryDir -Filter '*.reg' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+if ($RegistryFiles.Count -eq 0) {
+    throw "No .reg files found in: $RegistryDir"
+}
+$IsAdmin = Test-IsAdmin
+foreach ($file in $RegistryFiles) {
+    $needsAdmin = (Get-Content -LiteralPath $file.FullName -Raw) -match '(?im)^\[-?HKEY_LOCAL_MACHINE\\'
+    if ($needsAdmin -and -not $IsAdmin) {
+        Write-Host "Requesting elevation to import $($file.Name)..."
+        $p = Start-Process -FilePath 'reg.exe' -ArgumentList 'import', "`"$($file.FullName)`"" -Verb RunAs -Wait -PassThru
+        $regExit = $p.ExitCode
+    } else {
+        & reg.exe import $file.FullName | Out-Null
+        $regExit = $LASTEXITCODE
     }
+    if ($regExit -ne 0) {
+        throw "Failed to import $($file.FullName) (exit code $regExit)."
+    }
+    Write-Host "Imported registry file: $($file.Name)"
 }
-Write-Host "Disabled Game DVR to stop the 'ms-gamingoverlay' error message."
-
-Write-Section "Set hardware clock to UTC (dual-boot fix)"
-$regKey = 'HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation'
-if (Test-IsAdmin) {
-    & reg.exe add "$regKey" /v RealTimeIsUniversal /t REG_QWORD /d 1 /f | Out-Null
-    $rtcExit = $LASTEXITCODE
-} else {
-    Write-Host "Requesting elevation to set RealTimeIsUniversal (HKLM)..."
-    $p = Start-Process -FilePath 'reg.exe' -ArgumentList 'add', $regKey, '/v', 'RealTimeIsUniversal', '/t', 'REG_QWORD', '/d', '1', '/f' -Verb RunAs -Wait -PassThru
-    $p.WaitForExit()
-    $rtcExit = $p.ExitCode
-}
-if ($rtcExit -ne 0) {
-    throw "Failed to set RealTimeIsUniversal with exit code $rtcExit."
-}
-Write-Host "Set RealTimeIsUniversal = 1 (Windows now treats the RTC as UTC)."
 
 Write-Host ""
 Write-Host "Setup complete." -ForegroundColor Green
