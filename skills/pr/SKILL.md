@@ -1,11 +1,9 @@
 ---
 name: pr
-description: GitHub PR review threads for the user, and the watch of PRs and tickets. Another author's PR — review it in rounds (draft findings, post the ones the user picks), watch it until merged, resolve the user's addressed threads, approve it when a round is clean, re-approve or re-review after a dismissed APPROVE. The user's own PR — reply to and resolve its review threads once the head addresses them, a bot's and human reviewers' alike, and list what stays open and why. Use for someone else's PR, to review it or start a new review round, to watch the PRs the user reviewed or their own, to watch tickets for an answer, a status change or a new assignment, to resolve, or to approve; when asked to resolve threads or review comments on my PRs; after pushing fixes for a review. If the skill list has pr-local, load it too: it has the rules of the workplace.
+description: GitHub PR review threads, and the watch of PRs and tickets. Use to review another author's PR or start a new review round; to approve it, or approve again after a dismissed APPROVE; to resolve the user's addressed threads there; to answer and resolve the review threads on the user's own PR (a bot's and a person's), also after a push that fixes a review; to watch PRs (reviewed or own) until they merge, and tickets for an answer, a status change or a new assignment. If the skill list has pr-local, load it too, because it has the rules of the workplace.
 ---
 
 # pr
-
-Review threads on GitHub PRs.
 
 **Local rules first.** This skill is general. The rules of a workplace (its repos, the posts
 with a standing OK, its gates before a ready, its ticket system, its hooks) are in a second
@@ -16,11 +14,9 @@ approve, push and ready needs the user's word.
 
 Read the file for your case:
 
-- **Another author's PR** (review, approve): [REVIEW.md](REVIEW.md). Check the
-  PR state first and review no merged PR, and no PR that has another reviewer unless the user
-  names it ("review <n>") (REVIEW.md § 0). Every
-  post waits for the user's word, except the standing OKs that REVIEW.md § Gates lists.
-  The local rules can leave a part of a repo out (REVIEW.md § Scope).
+- **Another author's PR** (review, approve): [REVIEW.md](REVIEW.md). Start with its § 0: it
+  stops the review of a merged PR, and of a PR that has another reviewer. Every post waits
+  for the user's word, except the standing OKs of its § Gates.
 - **The watch** of the PRs the user reviewed, of the user's own PRs and of tickets, and the
   resolve of the user's addressed threads on another author's PR: [WATCH.md](WATCH.md).
   The fanout coordinator runs it.
@@ -29,15 +25,12 @@ Read the file for your case:
 
 ## Tools
 
-`rig tracker` is one rig tool for both kinds of PR. It runs from any directory, except
-`rig tracker threads`: run that one from the repo's worktree, because its record goes to
-`.spec/pr` there. `-h` prints the flags.
+`rig tracker` is one rig tool for both kinds of PR. `-h` prints the flags.
 
 - `rig tracker`: `state`, `add`, `poll`, `drop`, `diff`, `resolve` (the watch, another
-  author's PR). `add` and `drop` also take ticket keys (WATCH.md § Tickets). `state
-  <repo>#<n>` is the check that each review starts with: the PR state and the other
-  reviewers (REVIEW.md § 0).
-- `rig tracker threads`: `list`, `reply`, `resolve` (the user's own PR).
+  author's PR). It runs from any directory.
+- `rig tracker threads`: `list`, `reply`, `resolve` (the user's own PR). Run it from the
+  repo's worktree, because its record goes to `.spec/pr` there.
 
 `rig` is a private tool of the user. Without it, use `gh` for the same reads and writes.
 

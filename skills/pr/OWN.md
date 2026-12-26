@@ -1,21 +1,16 @@
 # The user's own PR
 
-SKILL.md, the case of the user's own PR.
-
 The user's own PR collects review **threads**: inline comments from GitHub Copilot's
 automated review (a bot) and from human reviewers. You close them yourself, end to
 end: per thread you judge the head against the finding, **answer** it in the thread
 when an answer is due, and resolve it. Only a thread that needs a product decision, or
 stays unclear after you read the code, is left open and reported.
 
-- **Tool** `rig tracker threads` (SKILL.md § Tools).
 - **Kinds**, as `list` prints them: `bot` (GraphQL author `Bot`, or a Copilot login),
   `human` (another reviewer), `own` (the user's note on their own PR).
 - **Record**: every reply and resolve appends a line to `.spec/pr/resolved.md`.
-- **Trigger**: the coordinator's PR watch reports new threads and reviews on the user's
-  open PRs whose ticket session is live as `pr-watch | <repo>#<n> own | ... |
-  pr` lines (WATCH.md § Own PRs); the coordinator hands each to the ticket's
-  session for this file.
+- **Trigger** in a fanout: the coordinator hands the ticket's session a `pr-watch |
+  <repo>#<n> own | ... | pr` line (WATCH.md § Own PRs).
 
 ## Gate: the standing OK
 
@@ -89,8 +84,7 @@ Each thread lands in one verdict:
   note to themselves). Reply with `rig tracker threads reply` when the reviewer should know why
   (`Needs a product decision: <question>. Left open.`), then report it.
 
-Copilot never answers back, so its thread is judged like any other once the head
-changes; its finding ids (`[CMT-03]`, `[CPP-03]`, `[NAME-02]`) name the rule it cites.
+Copilot never answers back. Its finding ids (`[CMT-03]`, `[CPP-03]`, `[NAME-02]`) name the rule it cites.
 
 Done when: every unresolved thread has a verdict, and each Fixed, Declined or Settled
 one has its evidence.
