@@ -18,6 +18,8 @@ if [ -n "$rl" ]; then
 fi
 
 model_id=$(echo "$input" | jq -r '.model.id // empty')
+# The effort level; absent when the model has none.
+effort=$(echo "$input" | jq -r '.effort.level // empty')
 total_input=$(echo "$input" | jq -r '.context_window.total_input_tokens // empty')
 window_size=$(echo "$input" | jq -r '.context_window.context_window_size // empty')
 
@@ -84,6 +86,7 @@ fi
 # Assemble
 out=""
 [ -n "$model_short" ] && out="${model_short}"
+[ -n "$effort" ]      && out="${out:+$out }${effort}"
 [ -n "$ctx_part" ]    && out="${out} | ${ctx_part}"
 
 printf "%b\n" "$out"
