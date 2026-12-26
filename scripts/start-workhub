@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Open the work folder in tmux: window 1 is nvim, window 2 is the Claude coordinator of the fanout.
+#
+#   start-workhub [-d] [DIR]     DIR: default $WORKHUB_DIR, else ~/work.  -d: do not attach
+#
+# The tmux session has the name of the folder. If it runs already, this only attaches to it.
+# The coordinator gets the next number of the ledger (DIR/.fanout/FANOUT.md) and resumes the fanout. With no ledger it
+# is fanout-1 and starts with an empty prompt. If a coordinator runs in another tmux session, no second one starts.
+# Model and effort: "coordinator=MODEL/EFFORT" in SESSION_KINDS (environment, else rig.conf), else the defaults of claude.
+set -euo pipefail
+
+attach=1
+case "${1:-}" in
+-h | --help) sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
+-d) attach=0; shift ;;
+-*) echo "start-workhub: unknown option $1 (see -h)" >&2; exit 2 ;;
+esac
+
+dir=${1:-${WORKHUB_DIR:-$HOME/work}}
+dir=$(cd "$dir" && pwd)
+session=$(basename "$dir" | tr .: __)
+ledger=$dir/.fanout/FANOUT.md
+
+for tool in tmux nvim claude; do
+    command -v "$tool" >/dev/null || { echo "start-workhub: $tool is not installed" >&2; exit 1; }
+done
+
+conf() { # the value of a setting: the environment, else the last line of rig.conf
+    local file=${RIG_CONF:-$HOME/.config/rig/rig.conf}
+    if [[ -n "${!1:-}" ]]; then echo "${!1}"; elif [[ -r "$file" ]]; then sed -n "s/^$1=//p" "$file" | tail -1; fi
+}
+
+coordinator() { # the place of a coordinator that runs now (a shell in its window means: it ended)
+    { tmux list-panes -a -F '#{window_name} #{pane_current_command} #{session_name}:#{window_index}' 2>/dev/null || true; } |
+        awk '$1 ~ /^fanout-[0-9]+$/ && $2 !~ /^-?(zsh|bash|sh|fish)$/ { print $1 " in " $3; exit }'
+}
+
+command_line() { # the claude command of the next coordinator
+    local n="" kind line name
+    if [[ -r "$ledger" ]]; then
+        n=$(sed -n '/^Coordinator number: *\([0-9][0-9]*\).*/{s//\1/p;q;}' "$ledger")
+        [[ -n "$n" ]] || n=$(sed -n '/^Coordinator: *fanout-\([0-9][0-9]*\).*/{s//\1/p;q;}' "$ledger")
+    fi
+    name=fanout-$((${n:-0} + 1))
+    line="claude -n $name --remote-control $name"
+    kind=$(conf SESSION_KINDS | tr , '\n' | sed -n 's/^coordinator=//p')
+    if [[ "$kind" == */* ]]; then line+=" --model ${kind%/*} --effort ${kind#*/}"; fi
+    if [[ -r "$ledger" ]]; then
+        line+=" 'Resume the ticket fanout from $ledger: fanout skill, SESSIONS.md § Resume. You are $name.'"
+    fi
+    echo "$line"
+}
+
+window() { # window PANE COMMAND: type the command, so that a shell stays when it ends
+    tmux send-keys -t "$1" -l "$2"
+    tmux send-keys -t "$1" Enter
+}
+
+if tmux has-session -t "=$session" 2>/dev/null; then
+    echo "start-workhub: the tmux session $session runs already"
+else
+    running=$(coordinator)
+    window "$(tmux new-session -d -s "$session" -n nvim -c "$dir" -P -F '#{pane_id}')" nvim
+    if [[ -n "$running" ]]; then
+        echo "start-workhub: the coordinator is $running, so no second one starts" >&2
+    else
+        line=$(command_line)
+        name=${line#claude -n }
+        window "$(tmux new-window -d -t "=$session:" -n "${name%% *}" -c "$dir" -P -F '#{pane_id}')" "$line"
+    fi
+fi
+
+if ((attach)); then
+    if [[ -n "${TMUX:-}" ]]; then exec tmux switch-client -t "=$session"; else exec tmux attach-session -t "=$session"; fi
+fi
