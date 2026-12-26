@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build WORK.md, the page of the tickets in work now. Nobody edits WORK.md: it is made again from its sources.
+"""Build WORK.md, the page of the Claude sessions and the tickets in work now. Nobody edits WORK.md: it is made again from its sources.
 
     workhub                    read the sources, write ~/work/WORK.md, print what changed
     workhub --offline          build from the last answers in the cache
@@ -8,6 +8,8 @@
 Sources: GitHub (the user's open PRs, with gh), Jira (assigned to the user, not done), docs/*-review/tickets/KEY.md
 (questions), the "after:" line of the PR articles, .spec/KEY of each worktree (sessions; .ralph/KEY for an old one), the newest row of the
 ledger, and the hand notes in notes/KEY.md. A line "waits: <who>: <what>" there overrides what this script finds.
+The sessions come from Claude's own list of the live ones (~/.claude/sessions, this machine only) and from the run files in .spec/KEY:
+the question (WAIT), the result (IDEA.md), the last step (PROGRESS.md). One that ended stays for some days (DONE_DAYS, LEFT_DAYS).
 Each source is optional. With no Jira, a ticket is a key with a session that is not done, an open PR, or a "waits:" line.
 Exit code 1: a read failed. Then the old answer stays and the top of the page says so.
 
@@ -48,6 +50,7 @@ SHORT = dict(w.split("=", 1) for w in words("WORKHUB_NAMES"))
 PR_QUERY = """query{search(query:"is:pr is:open author:@me archived:false",type:ISSUE,first:100){issueCount nodes{... on PullRequest{
 number title url isDraft mergeable reviewDecision repository{name} reviewThreads(first:60){nodes{isResolved}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}"""
 JQL = "search/jql?jql=assignee%3DcurrentUser()%20AND%20statusCategory%21%3DDone%20ORDER%20BY%20updated%20DESC&maxResults=100&fields=summary,status,issuetype,priority"
+DONE_DAYS, LEFT_DAYS = 3, 7  # how long a session that is done, or that ended with work left, stays on the page
 GROUPS = [("you", "Needs you"), ("work", "In work, or a draft with work left"), ("review", "In review"), ("held", "Waits for another merge"),
           ("person", "Waits for a person"), ("new", "Not started"), ("qa", "With QA, or after the merge")]
 
@@ -141,21 +144,102 @@ def alive(pid):
         return False
 
 
-def session(dirs):
-    """The newest ralph folder of a ticket: (live, waits, line, path of its notes)."""
+def newest(dirs):
+    """The newest run folder of a name: (time, folder, {run file: time})."""
     best = None
     for d in dirs:
         files = {n: os.path.getmtime(f"{d}/{n}") for n in ("WAIT", "DONE", "HANDOFF", "IDEA.md", "PROGRESS.md") if os.path.exists(f"{d}/{n}")}
         if files and (not best or max(files.values()) > best[0]):
             best = (max(files.values()), d, files)
+    return best
+
+
+def last_step(d):
+    heads = re.findall(r"^## (.+)$", text_of(f"{d}/PROGRESS.md"), re.M)
+    return heads[-1] if heads else ""
+
+
+def notes_file(d, files):
+    return f"{d}/IDEA.md" if "DONE" in files and "IDEA.md" in files else f"{d}/PROGRESS.md"
+
+
+def session(dirs):
+    """The newest run of a ticket: (live, waits, line, path of its notes)."""
+    best = newest(dirs)
     if not best:
         return None
     at, d, files = best
-    live = alive(text_of(f"{d}/ralph.pid").strip())
+    live, step = alive(text_of(f"{d}/ralph.pid").strip()), last_step(d)
     state = "live" if live else "waits for you" if "WAIT" in files else "done" if "DONE" in files else "stopped before its end"
-    heads = re.findall(r"^## (.+)$", text_of(f"{d}/PROGRESS.md"), re.M)
-    note = f"{d}/IDEA.md" if "DONE" in files and "IDEA.md" in files else f"{d}/PROGRESS.md"
-    return live, "WAIT" in files, f"{state}, {datetime.datetime.fromtimestamp(at):%m-%d %H:%M}" + (f", pass {heads[-1]}" if heads else ""), note
+    return live, "WAIT" in files, f"{state}, {datetime.datetime.fromtimestamp(at):%m-%d %H:%M}" + (f", pass {step}" if step else ""), notes_file(d, files)
+
+
+def first_text(path):
+    """The first paragraph of a Markdown file."""
+    for block in re.split(r"\n\s*\n", re.sub(r"^#.*$", "\n", text_of(path), flags=re.M)):
+        if block.strip():
+            return " ".join(block.split())
+    return ""
+
+
+def live_sessions():
+    """The Claude sessions that run on this machine: {name: what Claude knows of it, with "window", its place in tmux}."""
+    try:
+        panes = subprocess.run(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{session_name}:#{window_index}"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        panes = ""
+    window, found = dict(x.split(" ", 1) for x in panes.splitlines() if " " in x), {}
+    for path in glob.glob(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "sessions", "*.json")):
+        try:
+            d = json.loads(text_of(path))
+        except ValueError:
+            continue
+        if alive(d.get("pid", "")):
+            d["window"] = window.get(d.get("tmux", "").rpartition(".")[2], "")
+            found[d.get("name") or os.path.basename(d.get("cwd", "")) or str(d["pid"])] = d
+    return found
+
+
+def session_list(dirs, tickets):
+    """The sessions for the page, the ones that need the user first: [(done, state, name, [(label, text)], [paths and links])]."""
+    out, live = [], live_sessions()
+    coordinator = (re.findall(r"^Coordinator: *(\S+)", text_of(f"{WORK}/.fanout/FANOUT.md"), re.M) or [""])[0]
+    for name in {**dirs, **live}:
+        run, me = newest(dirs.get(name, [])), live.get(name)
+        at, d, files = run or (0, "", {})
+        running = bool(me) or bool(run) and alive(text_of(f"{d}/ralph.pid").strip())
+        wait = " ".join(text_of(f"{d}/WAIT").split()) if "WAIT" in files else ""
+        closed = re.match(r"(session )?(closed|stopped)\b", wait, re.I)  # a person closed it: no question
+        age = (time.time() - at) / 86400
+        if not running and (age > (DONE_DAYS if "DONE" in files else LEFT_DAYS) or not files.keys() & {"WAIT", "DONE", "HANDOFF"} and not os.path.exists(f"{d}/ralph.pid")):
+            continue  # too old, or a folder with notes that is no run
+        if not running and "WAIT" in files and name in tickets and tickets[name]["status"] in QA:
+            continue  # the work went on after the question
+        if "WAIT" in files and not closed:
+            rank, state = (0, "live, waits for you") if running else (2, "ended, waits for you")
+        elif running:
+            status = (me or {}).get("status", "")
+            rank, state = 1, {"busy": "live, works", "shell": "live, a background task runs", "idle": "live, idle"}.get(status, "live")
+        else:
+            rank, state = (4, "done") if "DONE" in files else (3, "closed, work left" if closed else "stopped before its end")
+        stamp = me["startedAt"] / 1000 if me and me.get("startedAt") else at
+        state += f", {'since ' if me else ''}{datetime.datetime.fromtimestamp(stamp):%m-%d %H:%M}"
+        lines = [("waits", "you: " + wait)] if rank in (0, 2) else []
+        if name == coordinator:
+            lines.append(("role", "the coordinator of the fanout"))
+        if name in tickets:
+            lines.append(("ticket", " ".join(tickets[name]["title"].split())))
+        if "DONE" in files:
+            lines.append(("result", first_text(f"{d}/IDEA.md")))
+        elif closed:
+            lines.append(("left", wait))
+        if rank != 4:
+            lines.append(("step", last_step(d) if d else ""))
+        place = [me["window"] and "tmux " + me["window"], me.get("cwd", "").replace(os.path.expanduser("~"), "~", 1)] if me else []
+        lines.append(("where", ", ".join(filter(None, place))))
+        bridge = (me or {}).get("bridgeSessionId")
+        out.append((rank, -stamp, rank == 4, state, name, [x for x in lines if x[1]], ([notes_file(d, files)] if d else []) + ([f"https://claude.ai/code/{bridge}"] if bridge else [])))
+    return [x[2:] for x in sorted(out)]
 
 
 def local_tickets(by_key, dirs):
@@ -173,6 +257,15 @@ def local_tickets(by_key, dirs):
         if keys.get(k) == "" and head:
             keys[k] = head.group(1)
     return {k: {"title": t, "status": "", "type": "", "priority": ""} for k, t in sorted(keys.items())}
+
+
+def cut(s, n):
+    return s if len(s) <= n else s[:n - 1].rstrip() + "…"
+
+
+def item_line(label, s):
+    s = s.replace("*", "").replace("`", "")
+    return textwrap.wrap(f"{label:<8}{s}", 80, initial_indent="  ", subsequent_indent=" " * 10, break_long_words=False, break_on_hyphens=False)
 
 
 def pr_words(p):
@@ -230,7 +323,7 @@ def main():
     for p in all_prs:
         by_key[(re.match(KEY, p["title"]) or [""])[0]].append(p)
     dirs = collections.defaultdict(list)
-    for pattern in (p + d for p in ("", ".fanout/*/", ".fanout/*/*/") for d in (".spec/*", ".ralph/*")):
+    for pattern in (p + d for p in ("", ".fanout/*/", ".fanout/*/*/", ".fanout/.*/*/") for d in (".spec/*", ".ralph/*")):
         for d in glob.glob(f"{WORK}/{pattern}"):
             dirs[os.path.basename(d)].append(d)
     if not JIRA:
@@ -250,11 +343,9 @@ def main():
         prs, sess = by_key[key], session(dirs[key])
         group, why = judge(t["status"], prs, asked, sess, waits and waits.group(1), open_prs)
         now[key] = {"group": group, "title": t["title"], "prs": [p["url"] for p in prs]}
-        cut = lambda s, n: s if len(s) <= n else s[:n - 1].rstrip() + "…"
         title = " ".join(t["title"].split())
         out = [f"- **{key}** {cut(title, 78 - len(key))}".rstrip()]
-        plain = lambda s: s.replace("*", "").replace("`", "")
-        say = lambda name, s: out.extend(textwrap.wrap(f"{name:<8}{plain(s)}", 80, initial_indent="  ", subsequent_indent=" " * 10, break_long_words=False, break_on_hyphens=False))
+        say = lambda name, s: out.extend(item_line(name, s))
         for w in why:
             say("waits", w)
         if t["status"]:
@@ -278,8 +369,19 @@ def main():
         groups[group].append(out)
     page = ["# Work now", "", "Made by workhub. Do not edit: write in notes/KEY.md. " + (f"Jira {jira_at}, " if JIRA else "") + f"GitHub {prs_at}."]
     page += [f"**NOT READ: {', '.join(failed)}. The old values stay.**"] if failed else []
-    page += ["zo/zc: open or close a ticket. gf, gF: open a path. gx: open a link.", ""]
+    page += ["zo/zc: open or close an item. gf, gF: open a path. gx: open a link.", ""]
     page += [" · ".join(f"{name} {len(groups[g])}" for g, name in GROUPS if groups[g]), ""] if groups else []
+    sessions = [] if a.keys else session_list(dirs, jira)
+
+    def session_part(title, done):
+        some = [x[1:] for x in sessions if x[0] == done]
+        part = [f"## {title} ({len(some)})", ""] if some else []
+        for state, name, lines, links in some:
+            part.append(f"- **{name}** {state}")
+            part += [x for label, s in lines for x in item_line(label, cut(s, 300))]
+            part += [x for path in links for x in item_line("open", path if "://" in path else link(path))]
+        return part + [""] if part else []
+    page += session_part("Claude sessions", False)
     for g, name in GROUPS:
         if groups[g]:
             page += [f"## {name} ({len(groups[g])})", ""] + [x for out in groups[g] for x in out] + [""]
@@ -287,6 +389,7 @@ def main():
     if rest and not a.keys:
         page += [f"## Open PRs with no open ticket of yours ({len(rest)})", ""]
         page += [x for p in rest for x in (f"- {p['title'][:78]}", f"  pr      {pr_words(p)}  {p['url']}")] + [""]
+    page += session_part(f"Claude sessions that are done, the last {DONE_DAYS} days", True)
     page.append("<!-- vim: set foldmethod=indent shiftwidth=2 foldlevel=0 foldminlines=0 readonly: -->")
     write(a.out, "\n".join(page) + "\n")
     if whole and not failed:
