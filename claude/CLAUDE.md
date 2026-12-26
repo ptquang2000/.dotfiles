@@ -9,9 +9,9 @@
 
 ## Tokens
 
-Each call sends the whole context again: at 190k, about $0.04 before it does work. Read in
-few calls. Put all the files and line ranges
-that you need now into one command, and send independent tool calls in one message.
+Each call sends the whole context again: at 190k, about $0.04 before it does work. Put all
+the files and line ranges that you need now into one command, and send independent tool calls
+in one message.
 
 ## Commands that stop an unattended session
 
