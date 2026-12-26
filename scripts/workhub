@@ -6,7 +6,7 @@
     workhub --out F [KEY...]   write F, only these tickets (no change of the cache's list, no line in WORK.done.md)
 
 Sources: GitHub (the user's open PRs, with gh), Jira (assigned to the user, not done), docs/*-review/tickets/KEY.md
-(questions), the "after:" line of the PR articles, .ralph/KEY of each worktree (sessions), the newest row of the
+(questions), the "after:" line of the PR articles, .spec/KEY of each worktree (sessions; .ralph/KEY for an old one), the newest row of the
 ledger, and the hand notes in notes/KEY.md. A line "waits: <who>: <what>" there overrides what this script finds.
 Each source is optional. With no Jira, a ticket is a key with a session that is not done, an open PR, or a "waits:" line.
 Exit code 1: a read failed. Then the old answer stays and the top of the page says so.
@@ -230,7 +230,7 @@ def main():
     for p in all_prs:
         by_key[(re.match(KEY, p["title"]) or [""])[0]].append(p)
     dirs = collections.defaultdict(list)
-    for pattern in (".ralph/*", ".fanout/*/.ralph/*", ".fanout/*/*/.ralph/*"):
+    for pattern in (p + d for p in ("", ".fanout/*/", ".fanout/*/*/") for d in (".spec/*", ".ralph/*")):
         for d in glob.glob(f"{WORK}/{pattern}"):
             dirs[os.path.basename(d)].append(d)
     if not JIRA:

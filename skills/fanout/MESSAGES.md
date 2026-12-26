@@ -74,17 +74,17 @@ When one comes:
    in the same turn is a separate message (§ Answer and notice).
 
 A session that ended with no report (a crash, a kill) keeps its `live` row. Look at
-`.ralph/KEY/` one time and set the row from what is there (`DONE`, `WAIT`, `HANDOFF`),
+`.spec/KEY/` one time and set the row from what is there (`DONE`, `WAIT`, `HANDOFF`),
 else mark it `live, STOPPED <date>`.
 
 ## Ralph sessions
 
-A `ralph` session works until `.ralph/KEY/DONE` exists: its Stop hook sends it into the
+A `ralph` session works until `.spec/KEY/DONE` exists: its Stop hook sends it into the
 next pass each time it stops, so it is almost never `idle`.
 
-- **Read before you ask.** Its state is on disk: `.ralph/KEY/PROGRESS.md` (one entry per
-  pass, `Needs human` questions included), `PROMPT.md`, and `IDEA.md` when done. Progress
-  is a file read, not a message.
+- **Read before you ask.** Its state is on disk: `.spec/KEY/PROGRESS.md` (one entry per
+  pass, `Needs human` questions included), `PROMPT.md`, and `IDEA.md` when done (an old
+  run: SESSIONS.md § Ledger). Progress is a file read, not a message.
 - **Answer a `Needs human` item by message.** The session records the answer and
   continues. It reads a message at a break in its work. If a message stays unanswered
   for a whole new `PROGRESS.md` entry, type into the pane (§ Typing into a pane).
@@ -92,7 +92,7 @@ next pass each time it stops, so it is almost never `idle`.
   window. Write the prompt to `~/work/.fanout/KEY.prompt.txt`, then open the key again
   with `'ralph KEY -p'`, `--kind K` and `--prompt-file` (SKILL.md step 3). If the pane is
   still there, use `fanout start --kind K S %PANE` with the same line (type `/exit` first if
-  Claude is still in it). The finished run moves to `.ralph/KEY/archive/<n>/`, and the
+  Claude is still in it). The finished run moves to `.spec/KEY/archive/<n>/`, and the
   new run starts from its `IDEA.md`.
 - A ticket or GitHub write that it wants goes through WRITES.md § Gate every write.
 

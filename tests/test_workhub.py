@@ -89,7 +89,7 @@ class Page(unittest.TestCase):
         """With no Jira the keys come from the PRs, the sessions that are not done, and the notes that wait."""
         self.put("notes/ABC-3.md", "# ABC-3: only a note\nwaits: you: choose\n")
         self.put("notes/ABC-4.md", "# ABC-4 an old note\n")
-        self.put(".fanout/repo/ABC-5/.ralph/ABC-5/PROGRESS.md", "## 1 | start\n")
+        self.put(".fanout/repo/ABC-5/.spec/ABC-5/PROGRESS.md", "## 1 | start\n")
         self.put(".fanout/repo/ABC-6/.ralph/ABC-6/DONE", "")
         r = self.run_it("--offline", jira="")
         self.assertEqual((r.returncode, r.stderr), (0, ""))

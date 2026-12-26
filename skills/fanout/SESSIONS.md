@@ -10,10 +10,14 @@ coordinator does). Messages to a session: [MESSAGES.md](MESSAGES.md).
 truth for the fanout. Your context is not: the next coordinator does not have it. There
 is one ledger for each machine, for all repos of the fanout. Beside it are the prompt
 files (`KEY.prompt.txt`), `FANOUT-archive.md` and the worktrees
-(`~/work/.fanout/<clone folder>/KEY`, with `.spec/KEY/` and `.ralph/KEY/`). Update the
-ledger **in the same turn** as each send and each batch of replies. `fanout archive`
-moves old rows to `FANOUT-archive.md` (§ Coordinator handoff step 1). Look there for an
-old request.
+(`~/work/.fanout/<clone folder>/KEY`). All notes of a session are in `.spec/KEY/` of its
+worktree. If `.ralph/KEY/` exists there, the run is older than 2026-12-26: look in it for
+the run files (`PROMPT.md`, `PROGRESS.md`, `IDEA.md`, `RULES.md`, `DONE`, `WAIT`,
+`HANDOFF`, `archive/`).
+
+Update the ledger **in the same turn** as each send and each batch of replies.
+`fanout archive` moves old rows to `FANOUT-archive.md` (§ Coordinator handoff step 1).
+Look there for an old request.
 
 ```markdown
 # Fanout — <repo>, started <date>
@@ -58,7 +62,7 @@ To take over from a coordinator that is gone or full:
 1. Read the ledger, `## Handoff` first. Remote rows: reconcile them as the
    local rules say. If there is no ledger, make one
    from `git worktree list` (keys under `~/work/.fanout/<clone folder>/`), `ListAgents`
-   and each worktree's `.ralph/KEY/` (no `PROMPT.md` → `Kind` is `ralph`, else `code`).
+   and each worktree's `.spec/KEY/` (no `PROMPT.md` → `Kind` is `ralph`, else `code`).
    Say that the reply history is lost.
 2. **Reconcile** with `ListAgents`: each `live` key must be a live session. Update
    window, pane (`tmux <session>:@<win>.%<pane>`) and ref from the listing. A `live` key
@@ -128,7 +132,7 @@ next one through):
   cannot end a turn until `## Handoff` says `Delegated by <its name>` or the
   `Coordinator:` line names another session.
 - A `live` row's session over its threshold cannot end a turn until it hands off
-  (`.spec/KEY/handoff.md` written since it crossed, or `.ralph/KEY/HANDOFF`). The hook
+  (`.spec/KEY/handoff.md` written since it crossed, or `.spec/KEY/HANDOFF`). The hook
   tells it to send its end report with `HANDED-OFF`, or `KEY | BUSY | ...` while its
   background work runs. Take either reply as § Restart says.
 
@@ -176,7 +180,7 @@ figure.
 
 ## Close a done session
 
-A session is **settled** when: `.ralph/KEY/DONE` exists, each question it asked has an
+A session is **settled** when: `.spec/KEY/DONE` exists, each question it asked has an
 answer, no request of yours waits on it, nothing of its own waits unpushed on a
 decision, and the finish gates of the local rules are done. A session whose own open PR is
 a draft or has a red or pending check is not settled: its Stop hook deletes `DONE`

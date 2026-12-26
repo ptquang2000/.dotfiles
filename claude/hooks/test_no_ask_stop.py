@@ -341,12 +341,16 @@ class Yield(unittest.TestCase):
     def test_ralph_session(self):
         self.ledger()
         wt = os.path.join(self.root, '.worktree', 'ABC-1')
-        os.makedirs(os.path.join(wt, '.ralph', 'ABC-1'))
-        reason = self.stop('ABC-1', 410, cwd=wt)
-        self.assertIn('RALPH.md', reason)
-        self.assertIn('.ralph/ABC-1/HANDOFF', reason)
-        open(os.path.join(wt, '.ralph', 'ABC-1', 'HANDOFF'), 'w').close()
-        self.assertEqual(self.stop('ABC-1', 410, cwd=wt), '')
+        # The run's folder is .spec/KEY; .ralph/KEY, while it is there, is an old run's.
+        for top, mark in (('.spec', 'ralph.pid'), ('.ralph', 'PROGRESS.md')):
+            state = os.path.join(wt, top, 'ABC-1')
+            os.makedirs(state)
+            open(os.path.join(state, mark), 'w').close()
+            reason = self.stop('ABC-1', 410, cwd=wt)
+            self.assertIn('RALPH.md', reason)
+            self.assertIn(top + '/ABC-1/HANDOFF', reason)
+            open(os.path.join(state, 'HANDOFF'), 'w').close()
+            self.assertEqual(self.stop('ABC-1', 410, cwd=wt), '')
 
     def test_sidechain_usage_ignored(self):
         self.ledger()
