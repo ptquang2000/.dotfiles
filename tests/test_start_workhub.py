@@ -69,6 +69,26 @@ class StartWorkhub(unittest.TestCase):
         self.assertIn("runs already", self.start().stdout)
         self.assertEqual(self.windows(), ["1 nvim", "2 fanout-1"])
 
+    def test_a_plain_session_gets_what_is_missing(self):
+        self.tmux("new-session", "-d", "-s", "my_work", "-n", "shell")
+        r = self.start()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.windows(), ["1 shell", "2 nvim", "3 fanout-1"])
+        self.assertEqual(self.ran("nvim"), [self.work])
+        self.assertEqual(self.ran("claude")[0], self.work)
+
+    def test_a_running_server_gets_one_more_session(self):
+        self.tmux("new-session", "-d", "-s", "other", "-n", "shell")
+        self.assertEqual(self.start().returncode, 0)
+        self.assertEqual(self.windows(), ["1 nvim", "2 fanout-1"])
+        self.assertEqual(self.windows("other"), ["1 shell"])
+
+    def test_only_the_ended_part_starts_again(self):
+        self.start()
+        self.tmux("kill-window", "-t", "=my_work:fanout-1")
+        self.start()
+        self.assertEqual(self.windows(), ["1 nvim", "2 fanout-1"])
+
     def test_no_second_coordinator(self):
         self.tmux("new-session", "-d", "-s", "other", "-n", "fanout-7", "sleep 60")
         self.assertIn("fanout-7 in other:1", self.start().stderr)

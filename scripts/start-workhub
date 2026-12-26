@@ -3,7 +3,8 @@
 #
 #   start-workhub [-d] [DIR]     DIR: default $WORKHUB_DIR, else ~/work.  -d: do not attach
 #
-# The tmux session has the name of the folder. If it runs already, this only attaches to it.
+# The tmux session has the name of the folder. On a tmux server that runs already, it is one more session. If the session is
+# there already (for example from tmux-sessionizer), this adds only what is missing, nvim or the coordinator, then attaches.
 # The coordinator gets the next number of the ledger (DIR/.fanout/FANOUT.md) and resumes the fanout. With no ledger it
 # is fanout-1 and starts with an empty prompt. If a coordinator runs in another tmux session, no second one starts.
 # Model and effort: "coordinator=MODEL/EFFORT" in SESSION_KINDS (environment, else rig.conf), else the defaults of claude.
@@ -30,9 +31,10 @@ conf() { # the value of a setting: the environment, else the last line of rig.co
     if [[ -n "${!1:-}" ]]; then echo "${!1}"; elif [[ -r "$file" ]]; then sed -n "s/^$1=//p" "$file" | tail -1; fi
 }
 
-coordinator() { # the place of a coordinator that runs now (a shell in its window means: it ended)
-    { tmux list-panes -a -F '#{window_name} #{pane_current_command} #{session_name}:#{window_index}' 2>/dev/null || true; } |
-        awk '$1 ~ /^fanout-[0-9]+$/ && $2 !~ /^-?(zsh|bash|sh|fish)$/ { print $1 " in " $3; exit }'
+running() { # running NAME_REGEX ARGS...: the place of a window with this name that runs a program (a shell means: it ended)
+    local name=$1; shift
+    { tmux list-panes "$@" -F '#{window_name} #{pane_current_command} #{session_name}:#{window_index}' 2>/dev/null || true; } |
+        awk -v name="^($name)\$" '$1 ~ name && $2 !~ /^-?(zsh|bash|sh|fish)$/ && !n++ { print $1 " in " $3 }'
 }
 
 command_line() { # the claude command of the next coordinator
@@ -54,20 +56,28 @@ command_line() { # the claude command of the next coordinator
 window() { # window PANE COMMAND: type the command, so that a shell stays when it ends
     tmux send-keys -t "$1" -l "$2"
     tmux send-keys -t "$1" Enter
+    # Wait until it runs (5 s at most): a second start-workhub must see it and not start one more.
+    for _ in {1..50}; do
+        case $(tmux display-message -p -t "$1" '#{pane_current_command}') in zsh | -zsh | bash | -bash | sh | -sh | fish | -fish) sleep 0.1 ;; *) break ;; esac
+    done
 }
+
+new_window() { tmux new-window -d -t "=$session:" -n "$1" -c "$dir" -P -F '#{pane_id}'; }
 
 if tmux has-session -t "=$session" 2>/dev/null; then
     echo "start-workhub: the tmux session $session runs already"
+    if [[ -z "$(running 'n?vim' -s -t "=$session")" ]]; then window "$(new_window nvim)" nvim; fi
 else
-    running=$(coordinator)
     window "$(tmux new-session -d -s "$session" -n nvim -c "$dir" -P -F '#{pane_id}')" nvim
-    if [[ -n "$running" ]]; then
-        echo "start-workhub: the coordinator is $running, so no second one starts" >&2
-    else
-        line=$(command_line)
-        name=${line#claude -n }
-        window "$(tmux new-window -d -t "=$session:" -n "${name%% *}" -c "$dir" -P -F '#{pane_id}')" "$line"
-    fi
+fi
+
+found=$(running 'fanout-[0-9]+' -a)
+if [[ -z "$found" ]]; then
+    line=$(command_line)
+    name=${line#claude -n }
+    window "$(new_window "${name%% *}")" "$line"
+elif [[ "$found" != *" in $session:"* ]]; then
+    echo "start-workhub: the coordinator is $found, so no second one starts" >&2
 fi
 
 if ((attach)); then
