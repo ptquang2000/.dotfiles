@@ -127,6 +127,10 @@
             "Source": "extras"
         },
         {
+            "Name": "typst",
+            "Source": "main"
+        },
+        {
             "Name": "Cascadia-Code",
             "Source": "nerd-fonts"
         },
