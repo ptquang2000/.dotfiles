@@ -159,9 +159,8 @@ When the task is done, or no probe-answerable unknown is left: write
 - the first implementation step.
 
 A `DONE` that stands ends the session: the Stop hook ends Claude, and in a fanout window
-`ralph` closes the window. So put your final report in `IDEA.md` and in your last
-message, and send the end report, all before `DONE`. The user reads it later with
-`ralph <NAME>` or `claude --resume <NAME>`.
+`ralph` closes the window. So put your final report also in your last message, before
+`DONE`. The user reads it later with `ralph <NAME>` or `claude --resume <NAME>`.
 
 The Stop hook deletes `DONE` and sends you into another pass while a gate is open.
 
@@ -210,16 +209,15 @@ message with the end state, one time for each end:
 If you cannot continue without the user (a decision, an access, an answer no probe can
 give), and no other unknown is left:
 
-The coordinator does not know your task. It sends the user one line that points to your
-window, and the user reads your question here. So write the question in your last message
-and in `WAIT` so that a reader with no other context can answer it: what you need, the
-choices, your default, and the evidence. Put the findings or the draft here, not in the
-end report.
-
 1. Add the question to `PROGRESS.md` as `- Needs human: …`.
 2. Send the end report with the state `WAIT`.
 3. Write the same question to `.spec/<NAME>/WAIT`.
-4. Stop.
+4. Write it in your last message too, and stop.
+
+The coordinator does not know your task: it sends the user one line that points to your
+window. So a reader with no other context must be able to answer the question from it: what
+you need, the choices, your default, and the evidence. Put the findings or the draft here,
+not in the end report.
 
 The Stop hook lets a session with `WAIT` stop and keeps it open. The user's next message
 in this window deletes `WAIT`, and the loop continues from it. While other work is left,
