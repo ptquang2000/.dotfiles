@@ -7,8 +7,8 @@ saves the next reset time. The coordinator's Stop hook sees a reset newer than
 1. Run `fanout cleanup` on this Mac (`fanout -h` says what it does: it copies the notes
    of each settled worktree to `~/work/docs/KEY/`, removes the worktree, keeps the
    branch, moves `FANOUT-archive.md` and writes `last-cleanup`). The notes are only the
-   `*.md` files of `.spec/KEY` and the `.ralph/KEY` folder. Build output stays behind
-   and goes with the worktree.
+   `*.md` files of `.spec/KEY`, and the `.ralph/KEY` folder of an old run. Build output
+   stays behind and goes with the worktree.
 2. Read each `keep KEY PATH: why` line. If the row is `closed` and the reason is
    uncommitted or unpushed work, tell the user in one line. Do not push or discard that
    work yourself.

@@ -173,7 +173,7 @@ In a zsh helper, write `${4:+--prompt-file=$4}`: zsh does not split
 `${4:+--prompt-file "$4"}`, and `fanout` refuses that word.
 
 Each session is a **ralph loop** (`ralph`, a `rig` tool; `ralph -h`): it works pass after
-pass until `.ralph/KEY/DONE`, with Remote Control on ([RALPH.md](RALPH.md)). `<start>`:
+pass until `.spec/KEY/DONE`, with Remote Control on ([RALPH.md](RALPH.md)). `<start>`:
 
 - **No prompt** → `ralph KEY`, with `--kind ralph`.
 - **A prompt** → `ralph KEY -p`, with the prompt file and `--kind` of the prompt's kind
@@ -187,10 +187,10 @@ Both use your permission mode (`--mode auto` is the default). Add `-m N` if the 
 sets a maximum of passes. On a finished run, `-p` starts a new run from the
 `IDEA.md` of the finished one, and `ralph KEY` alone only prints that `IDEA.md`. The new
 `-p` replaces `PROMPT.md`. Rules given to the earlier run by message continue only from
-`.ralph/KEY/RULES.md`: make sure that they are there, or put them in the new prompt.
+`.spec/KEY/RULES.md`: make sure that they are there, or put them in the new prompt.
 
 **Code ending.** End each `code` prompt with the line that the local rules give (a restart
-reuses it from `.ralph/KEY/PROMPT.md`). A skill loads when its prompt names it, so that
+reuses it from `.spec/KEY/PROMPT.md`). A skill loads when its prompt names it, so that
 line names the skills for the code and for the finish.
 
 After the open, run `ListAgents` one time and write `KEY [ref]` into the Key column of
@@ -225,7 +225,7 @@ Remote Control from the same lines (OPEN.md § Remote Control).
 
 Write the ledger (SESSIONS.md § Ledger) with one row per key. Then show the same table:
 window index → key → pane id → branch (new / existing / tracked) → ticket status. Say
-where each result lands: `~/work/.fanout/<clone folder>/KEY/.ralph/KEY/IDEA.md`, with
+where each result lands: `~/work/.fanout/<clone folder>/KEY/.spec/KEY/IDEA.md`, with
 the record `PROGRESS.md` beside it (the weekly cleanup copies both to
 `~/work/docs/KEY/`). Flag each ticket whose status says that work happened before (a
 review status) while step 2 found no branch: its work is in a

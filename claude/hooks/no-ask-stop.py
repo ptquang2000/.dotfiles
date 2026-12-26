@@ -23,7 +23,7 @@
 # before a block). A live ledger that cannot be read skips the token check.
 # Handed off, so no more blocks: coordinator -- the ledger's Coordinator: line
 # names another session, or its ## Handoff says "Delegated by <name>"; ticket
-# session -- .ralph/KEY/HANDOFF exists, or .spec/KEY/handoff.md was written
+# session -- .spec/KEY/HANDOFF exists (a ralph run), or .spec/KEY/handoff.md was written
 # after the session first crossed its threshold.
 #
 # Build slot (build-slot skill § While your job runs): a session whose own
@@ -102,7 +102,7 @@ SESSION_REASON = (
     "already sent BUSY for work still running -> stop again, no new reply."
 )
 HOW_RALPH = ("As RALPH.md § Handoff says: append the pass in flight to PROGRESS.md, create "
-             ".ralph/{key}/HANDOFF, send `{key} | HANDED-OFF`, then stop.")
+             "{state}/HANDOFF, send `{key} | HANDED-OFF`, then stop.")
 HOW_CODE = ("Write .spec/{key}/handoff.md with the task, what is done, what is in flight and "
             "the next step, send `{key} | HANDED-OFF`, then stop.")
 
@@ -332,8 +332,11 @@ def session_reason(hook, name, used, crossed, led, ledger, shown, cleanup=True):
         return ''
     cwd = hook.get('cwd') or os.getcwd()
     root = fanout_ledger.main_clone(ledger, cwd)
-    ralph = os.path.isdir(os.path.join(cwd, '.ralph', name))
-    if ralph and os.path.exists(os.path.join(cwd, '.ralph', name, 'HANDOFF')):
+    # ralph.pid marks a ralph run; an old run (before 2026-12-26) has its files in .ralph/.
+    old = os.path.isdir(os.path.join(cwd, '.ralph', name))
+    state = ('.ralph/' if old else '.spec/') + name
+    ralph = old or os.path.exists(os.path.join(cwd, state, 'ralph.pid'))
+    if ralph and os.path.exists(os.path.join(cwd, state, 'HANDOFF')):
         return ''
     since = crossed.get('session')
     for spec in (os.path.join(cwd, '.spec', name, 'handoff.md'),
@@ -342,7 +345,7 @@ def session_reason(hook, name, used, crossed, led, ledger, shown, cleanup=True):
         t = mtime(spec)
         if t is not None and since is not None and t >= since:
             return ''
-    how = (HOW_RALPH if ralph else HOW_CODE).format(key=name)
+    how = (HOW_RALPH if ralph else HOW_CODE).format(key=name, state=state)
     return SESSION_REASON.format(used=used // 1000, limit=limit, ledger=shown, how=how,
                                  coord=led['coordinator'] or 'named on the ledger\'s Coordinator: line',
                                  key=name)

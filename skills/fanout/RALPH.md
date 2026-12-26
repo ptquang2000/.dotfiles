@@ -2,7 +2,7 @@
 
 `ralph <NAME>` (a `rig` tool; the name is in your first prompt) started you. You work
 **autonomously**, pass after pass, in this one session, until the task is done. A Stop
-hook sends you into the next pass each time you stop before `.ralph/<NAME>/DONE`
+hook sends you into the next pass each time you stop before `.spec/<NAME>/DONE`
 exists. The user can watch or steer through Remote Control.
 
 **Local rules.** If the skill `fanout-local` exists, read its RALPH.md now, one time. It has
@@ -22,10 +22,15 @@ The task can be of two kinds:
 
 **Your working directory stays the one where ralph started you.** Read other worktrees
 by absolute path, and enter a subfolder only inside one command (`(cd x && …)`). After a
-`cd` to another place, each relative path (`.ralph/`, drafts, a plain `git push`) acts
+`cd` to another place, each relative path (`.spec/`, drafts, a plain `git push`) acts
 on the other tree, and the Stop hook breaks.
 
-The files in `.ralph/<NAME>/`:
+**One folder has all the notes of the run: `.spec/<NAME>/`.** The run files below are in it,
+beside the evidence, the drafts and the handoff. If `.ralph/<NAME>/` exists, the run is
+older than 2026-12-26: its run files stay there. Read `.ralph/<NAME>/` for each run file in
+this skill, and keep the evidence and drafts in `.spec/<NAME>/`.
+
+The run files:
 
 - `PROGRESS.md`: the record of the work. Context gets compacted over a long run, and
   the record stays, so each pass starts by reading it again.
@@ -66,7 +71,7 @@ Load the `handmade` skill one time, then do the pass below again and again.
    (skill step 1, Cost). The last entry's `Next step` is the default.
 3. Do the skill's steps 1–4 on that probe, in the working tree.
 4. In a git repository, commit the files this pass changed, by name:
-   `<NAME>: probe — <the step>`. Do not stage the files in `.ralph/` or `.spec/`:
+   `<NAME>: probe — <the step>`. Do not stage the files in `.spec/`:
    they stay out of the repo (`.git/info/exclude`). Never use `git add -f` on them.
 5. Add one entry to `PROGRESS.md`:
 
@@ -144,8 +149,8 @@ stop, and counts no pass. The end of the task starts your next turn.
 ## Finishing
 
 When the task is done, or no probe-answerable unknown is left: write
-`.ralph/<NAME>/IDEA.md`, send the end report (§ End report), create
-`.ralph/<NAME>/DONE`, and stop. `IDEA.md` has:
+`.spec/<NAME>/IDEA.md`, send the end report (§ End report), create
+`.spec/<NAME>/DONE`, and stop. `IDEA.md` has:
 
 - the idea in two or three sentences;
 - with a `PROMPT.md`: what it asked, answered;
@@ -213,7 +218,7 @@ end report.
 
 1. Add the question to `PROGRESS.md` as `- Needs human: …`.
 2. Send the end report with the state `WAIT`.
-3. Write the same question to `.ralph/<NAME>/WAIT`.
+3. Write the same question to `.spec/<NAME>/WAIT`.
 4. Stop.
 
 The Stop hook lets a session with `WAIT` stop and keeps it open. The user's next message
@@ -232,7 +237,7 @@ once, mid-pass if necessary. Add the pass in flight to `PROGRESS.md`:
 - Next step: <where the new session continues, as a probe>
 ```
 
-Then send the end report with the state `HANDED-OFF`, create `.ralph/<NAME>/HANDOFF`
+Then send the end report with the state `HANDED-OFF`, create `.spec/<NAME>/HANDOFF`
 and stop. The Stop hook ends this session, and ralph starts the new one at once, with
 no input from the user or the coordinator. In your last message, say that ralph starts
 the new session.
