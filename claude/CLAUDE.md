@@ -9,12 +9,14 @@
 
 ## Tokens
 
-Each call sends the whole context again. Read in few calls. Put all the files and line ranges
+Each call sends the whole context again: at 190k, about $0.04 before it does work. Read in
+few calls. Put all the files and line ranges
 that you need now into one command, and send independent tool calls in one message.
 
 ## Commands that stop an unattended session
 
-These forms always prompt, so do not use them:
+A session with nobody at it stops at a permission prompt and loses its turn. These forms
+always prompt, so do not use them:
 
 - `rm` of a relative path or a glob after a `cd` in the same command. Give `rm` absolute
   paths, or delete with `find /abs/dir -delete`.
@@ -34,3 +36,6 @@ commit text, and docs.
 - Use no idioms, slang or figures of speech.
 - Keep code, commands, paths, identifiers, quoted UI text, error messages and quotes of a
   person as they are.
+
+Test: each sentence obeys these limits, and a reader with basic English can do the step.
+Apply it to the text you write or change.
