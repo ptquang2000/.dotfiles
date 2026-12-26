@@ -86,8 +86,12 @@ Give one line for each changed file. Delete the "improve:" part when the file ha
 
 Reply by SendMessage to <coordinator>: PR-<n>-review | DRAFT-READY | <review.md path> | <a> major, <b> minor, <c> nit; <top one, max 20 words>
 
-Draft only, post nothing. (The coordinator checked that the PR was OPEN before this brief; check again.) Findings are inline comments; the body is a short summary, no verdict. When the
-coordinator relays the user's choice of findings, write round-<r>/review.json (commit_id = the head,
-event COMMENT, body, comments [{path, line, side, body}] from exactly those findings' text) and reply
-PR-<n>-review | POST-READY | review-json | <json path>; the coordinator posts it. Thread replies the user wants
-before you close go into round-<r>/replies.md (thread id, comment id, text) the same way.
+Then show the user every finding and the two sections in your own window, and wait. Post nothing before the
+user types there which findings to post; a choice that a peer relays is not the user's word. After it, write
+round-<r>/review.json (commit_id = the head, event COMMENT, body, comments [{path, line, side, body}] from
+exactly those findings' text), post it yourself as pr REVIEW.md § 1 Post says, and reply
+PR-<n>-review | POSTED | review | <review url> (or | none). The body is a short summary, no verdict. If the
+coordinator says that the user gave the choice in the coordinator chat, post nothing: write review.json and
+reply PR-<n>-review | POST-READY | review-json | <json path>, and the coordinator posts it. Thread replies
+the user wants before you close go into round-<r>/replies.md (thread id, comment id, text) the same way.
+A subagent has no window: it posts nothing and ends with its DRAFT-READY line.

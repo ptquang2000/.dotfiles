@@ -1,8 +1,7 @@
 # The PR and ticket watch, and thread resolving
 
 The coordinator watches the PRs and the tickets itself, in one loop, with no separate
-session. Gates and the re-approve check: REVIEW.md. Tickets: § Tickets. The watch covers two
-kinds of PR: **reviewed** (another
+session. The watch covers tickets (§ Tickets) and two kinds of PR: **reviewed** (another
 author's open PR that the user reviewed, in any repo) and **own** (the user's open
 non-draft PRs whose fanout session is live, § Own PRs). Without a fanout, the session
 the user talks to does the same.
@@ -40,17 +39,18 @@ Keep one loop only: before you start it, check that no other `rig tracker poll` 
 re-arm reads your whole context again.
 
 **Scope** (reviewed PRs): review threads the user opened (first comment by the user's
-login). Others' threads and PR-level comments are out, even where the user replied.
+login). Others' threads and PR-level comments are out, even where the user replied. Another
+reviewer stops no path below: the user already reviewed this PR (REVIEW.md § 0).
 
 | event | the coordinator |
 |---|---|
 | `push-touches`, `reply` | judges it (§ 4): resolves, or reports `NEEDS-USER` with a reply drafted in `drafts/<n>-<thread>.md` when an answer is due |
-| `approval-dismissed` | runs the state check (REVIEW.md § 0) first; a PR that merged since the poll gets one ledger line and no review. Else reports it with what each author commit since the approved one does, and no opinion on who decides; you approve again (REVIEW.md § 5) or open the re-review round, with no ask (REVIEW.md § 3). Another reviewer does not stop either path: the user already reviewed this PR |
-| `all-resolved` (every thread the user opened is resolved, no APPROVE of theirs at the head; once per head) | reports `ALL-RESOLVED`; you start review round `r+1` (REVIEW.md § 2, Clean round) after the state check (REVIEW.md § 0): a PR that merged since the poll gets no round. Another reviewer does not stop it: the user already reviewed this PR (REVIEW.md § 0) |
-| `resolved` (by the author) | reports it |
-| `closed` | reports it; the tool already dropped the PR from `watched.txt`. If the PR is the user's own (in a ticket repo), the event is `merged` or `closed` with `"kind": "own"` (§ Own PRs) |
+| `approval-dismissed` | does REVIEW.md § 3: approves again or opens the re-review round |
+| `all-resolved` (every thread the user opened is resolved, no APPROVE of theirs at the head; once per head) | records `ALL-RESOLVED`, does the state check (REVIEW.md § 0), then starts review round `r+1` (REVIEW.md § 2, Clean round) |
+| `resolved` (by the author) | records it |
+| `closed` | records it; the tool already dropped the PR from `watched.txt`. If the PR is the user's own (in a ticket repo), the event is `merged` or `closed` with `"kind": "own"` (§ Own PRs) |
 | `conflicting` | records it in the ledger, and does nothing on the PR: the author merges the base. The author's next push comes as `push` |
-| `closable: true` | reports `CLOSABLE` once |
+| `closable: true` | records `CLOSABLE` once (§ When nothing is left) |
 
 One ledger line per event: `pr-watch | <repo>#<n> | <EVENT> | <path:line> | <gist, max 25
 words> | <draft path or —>`. It posts nothing but § 4's resolve.
@@ -130,7 +130,7 @@ Act on the route:
 
 Every PR that the watch covers reports `conflicting`: a reviewed PR, an own PR with a live
 session, and an own PR of a ticket repo with no session (`own_open`). The rule is the same
-for all of them (`conflict_step` in the tracker of `rig`):
+for all of them:
 
 - A conflict is reported when it starts. A conflict that stands at the first poll is
   reported too.
@@ -145,7 +145,7 @@ for all of them (`conflict_step` in the tracker of `rig`):
 ### Tickets
 
 Each `poll` also reports what other people and the Automation did on the watched
-tickets (the tracker of `rig`). It only reads. Nothing by the user's own account is reported,
+tickets. It only reads. Nothing by the user's own account is reported,
 and no comment of an app or of a tool's account.
 
 - **Join**: the user's open tickets, the keys of the watched PRs and of the user's open PRs,
@@ -185,7 +185,8 @@ Done when: every watch line is in the ledger and acted on, and one loop runs.
 
 ## 4. Resolve addressed threads
 
-Judge each thread as SKILL.md § Judge a thread says. A reply alone never settles it.
+Only a thread that the user opened: leave each other thread alone. Judge it as SKILL.md
+§ Judge a thread says. A reply alone never settles it.
 
 - **Fixed** (SKILL.md § Judge a thread), by the author's commits.
 - **Moot**: the author's reply explains why the finding does not hold, and the code you
@@ -193,7 +194,8 @@ Judge each thread as SKILL.md § Judge a thread says. A reply alone never settle
   that exists).
 
 Then `rig tracker resolve <repo>#<n> <thread> --reason '<sha>: <what changed, or why
-moot>'`, with no ask only under a standing OK of the local rules. The tool refuses a thread
+moot>'`, with no ask only under a standing OK of the local rules, else after the user's word.
+The tool refuses a thread
 the user did not open, or a repo that is not `TRACKER_RESOLVE_REPO`, and appends the resolve
 to `~/work/.fanout/pr-watch/resolved.md`. Record `pr-watch | <repo>#<n> | RESOLVED |
 <path:line> | <reason>` in the ledger.
