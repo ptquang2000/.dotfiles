@@ -287,6 +287,7 @@ link_configs() {
     link "$DOTS/tmux-sessionizer" "$CONFIG/tmux-sessionizer"
     link "$DOTS/opencode"  "$CONFIG/opencode"
     "$DOTS/skills/link.sh"
+    "$DOTS/claude/link.sh"
 
     link "$DOTS/.zshenv"          "$HOME/.zshenv"
     link "$DOTS/user-dirs.dirs"   "$CONFIG/user-dirs.dirs"
