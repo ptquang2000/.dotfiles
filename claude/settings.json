@@ -47,14 +47,34 @@
       "PowerShell(Get-Content *)",
       "PowerShell(Get-Item *)",
       "Bash(adb *)",
-      "Edit(~/.claude/**)"
+      "Edit(~/.claude/**)",
+      "Bash(rig qemu *)",
+      "PowerShell(rig qemu *)",
+      "Bash(rig tart *)",
+      "Bash(wtbuild *)",
+      "PowerShell(wtbuild *)",
+      "Bash(fanout *)",
+      "PowerShell(fanout *)",
+      "Bash(ralph *)",
+      "PowerShell(ralph *)",
+      "Bash(sshsync *)",
+      "PowerShell(sshsync *)",
+      "Bash(rdesk *)",
+      "PowerShell(rdesk *)",
+      "PowerShell(rdesk.ps1 *)",
+      "Bash(mdev *)",
+      "Bash(vmclaim *)",
+      "PowerShell(vmclaim *)",
+      "Bash(vm-autologon *)",
+      "PowerShell(vm-autologon *)"
     ],
     "deny": [
       "AskUserQuestion",
       "PowerShell(git push --force *)",
       "Bash(git push --force *)",
       "PowerShell(git -C * push --force *)",
-      "Bash(git -C * push --force *)"
+      "Bash(git -C * push --force *)",
+      "ShareOnboardingGuide"
     ],
     "defaultMode": "auto"
   },
@@ -82,5 +102,39 @@
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
-  "crossSessionInbound": "accept"
+  "crossSessionInbound": "accept",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-I",
+              "-c",
+              "import os,runpy; runpy.run_path(os.path.expanduser('~/.claude/hooks/no-ask-stop.py'), run_name='__main__')"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-I",
+              "-c",
+              "import os,runpy; runpy.run_path(os.path.expanduser('~/.claude/hooks/no-ask-stop.py'), run_name='__main__')"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
 }
