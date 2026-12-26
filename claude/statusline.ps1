@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 # statusline.ps1 -- Windows counterpart of statusline.sh.
 #
-# Claude Code pipes the session JSON on stdin; the same "Model | used/total"
+# Claude Code pipes the session JSON on stdin; the same "Model effort | used/total"
 # line goes back on stdout. ConvertFrom-Json stands in for jq, so this needs
 # nothing beyond pwsh.
 #
@@ -83,7 +83,8 @@ if ($totalInput -and $windowSize) {
 }
 
 # Assemble
-$out = $modelShort
+# The effort level is absent when the model has none.
+$out = ($modelShort, $input_.effort.level | Where-Object { $_ }) -join ' '
 if ($ctxPart) { $out = if ($out) { "$out | $ctxPart" } else { $ctxPart } }
 
 Write-Output $out
