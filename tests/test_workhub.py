@@ -59,7 +59,7 @@ class Page(unittest.TestCase):
             return f.read()
 
     def run_it(self, *args, path=os.environ["PATH"], jira="jira get"):
-        return subprocess.run([sys.executable, WORKHUB, *args], capture_output=True, text=True, env={**os.environ, "WORKHUB_DIR": self.tmp.name, "WORKHUB_JIRA": jira, "PATH": path})
+        return subprocess.run([sys.executable, WORKHUB, *args], capture_output=True, text=True, env={**os.environ, "WORKHUB_DIR": self.tmp.name, "WORKHUB_JIRA": jira, "PATH": path, "CLAUDE_CONFIG_DIR": self.tmp.name})
 
     def test_note_stays(self):
         self.assertEqual(self.run_it("--offline").returncode, 0)
@@ -98,13 +98,42 @@ class Page(unittest.TestCase):
         self.assertIn("- **ABC-3** only a note", page)
         self.assertIn("- **ABC-5**", page)
         self.assertNotIn("ABC-4", page)
-        self.assertNotIn("ABC-6", page)
+        self.assertNotIn("ABC-6", page.split("## Claude sessions that are done")[0])
         self.assertNotIn("Jira", page)
+
+    def test_sessions(self):
+        """The live ones, a question, a result; not an old one, and not a notes folder that is no run."""
+        run = lambda name, **files: [self.put(f".fanout/repo/{name}/.spec/{name}/{f.replace('_', '.')}", t) for f, t in files.items()]
+        run("asks", WAIT="Which colour?\nDefault: red.", PROGRESS_md="## 3 | the colour\n", ralph_pid=str(os.getpid()))
+        run("ABC-1", WAIT="An old question?")
+        self.cache("jira", {"ABC-1": {"title": "A title", "status": "Ready for QA", "type": "Bug", "priority": "Major"}})
+        self.put(".fanout/.dot/hidden/.spec/hidden/WAIT", "Session closed by Sam.")
+        run("shut", WAIT="closed on the user's word", PROGRESS_md="## 4 | half\n")
+        run("ended", DONE="", IDEA_md="# ended\n\n**It works.** All\nof it.\n\nMore.\n")
+        run("notes", PROGRESS_md="## 1 | only notes\n")
+        run("old", DONE="", IDEA_md="Old.\n")
+        for f in ("DONE", "IDEA.md"):
+            os.utime(os.path.join(self.tmp.name, f".fanout/repo/old/.spec/old/{f}"), (1, 1))
+        self.put(".fanout/FANOUT.md", "Coordinator: boss work:1 %1\n")
+        self.put("sessions/1.json", json.dumps({"pid": os.getpid(), "name": "boss", "status": "busy", "cwd": "/x", "startedAt": 1e12, "bridgeSessionId": "session_1"}))
+        self.put("sessions/2.json", json.dumps({"pid": 2 ** 22 + 1, "name": "dead", "status": "busy", "cwd": "/x"}))
+        self.put("sessions/3.json", "{")
+        r = self.run_it("--offline")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        page = self.read("WORK.md")
+        part = page.split("## Claude sessions (4)\n")[1].split("\n## ")[0]
+        done = page.split("## Claude sessions that are done, the last 3 days (1)\n")[1]
+        names = lambda text: [x.split("**")[1] for x in text.splitlines() if x.startswith("- ")]
+        self.assertEqual((names(part)[:2], sorted(names(part)[2:]), names(done)), (["asks", "boss"], ["hidden", "shut"], ["ended"]))
+        part += done
+        for text in ("live, waits for you", "  waits   you: Which colour? Default: red.\n", "  step    3 | the colour\n", "**boss** live, works, since", "the coordinator of the fanout",
+                     "  open    https://claude.ai/code/session_1\n", "closed, work left", "  result  It works. All of it.\n", "  open    .fanout/repo/ended/.spec/ended/IDEA.md\n"):
+            self.assertIn(text, part)
 
     def test_nothing_at_all(self):
         """An empty folder, no gh and no Jira: a page that says what it could not read."""
         with tempfile.TemporaryDirectory() as empty:
-            r = subprocess.run([sys.executable, WORKHUB], capture_output=True, text=True, env={**os.environ, "WORKHUB_DIR": empty, "WORKHUB_JIRA": "", "PATH": empty})
+            r = subprocess.run([sys.executable, WORKHUB], capture_output=True, text=True, env={**os.environ, "WORKHUB_DIR": empty, "WORKHUB_JIRA": "", "PATH": empty, "CLAUDE_CONFIG_DIR": empty})
             self.assertEqual(r.returncode, 1, r.stderr)
             self.assertIn("NOT READ: prs", workhub.text_of(os.path.join(empty, "WORK.md")))
 
