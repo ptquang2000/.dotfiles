@@ -1,130 +1,82 @@
 # The user's own PR
 
-The user's own PR collects review **threads**: inline comments from GitHub Copilot's
-automated review (a bot) and from human reviewers. You close them yourself, end to
-end: per thread you judge the head against the finding, **answer** it in the thread
-when an answer is due, and resolve it. Only a thread that needs a product decision, or
-stays unclear after you read the code, is left open and reported.
+You close the review threads yourself: judge each one at the head, answer it when an answer is
+due, and resolve it. Only a product decision, or a thread that stays unclear after you read the
+code, stays open. In a fanout, a line `pr-watch | <repo>#<n> own | … | pr` starts this.
 
-- **Kinds**, as `list` prints them: `bot` (GraphQL author `Bot`, or a Copilot login),
-  `human` (another reviewer), `own` (the user's note on their own PR).
-- **Record**: every reply and resolve appends a line to `.spec/pr/resolved.md`.
-- **Trigger** in a fanout: the coordinator hands the ticket's session a `pr-watch |
-  <repo>#<n> own | ... | pr` line (WATCH.md § Own PRs).
+## Gate
 
-## Gate: the standing OK
+The local rules can give a standing OK here, with the repos and the login that it holds for. It
+covers, on the user's own PR:
 
-Unlike another author's PR (REVIEW.md § Gates), where every post waits for the user's
-word on a draft, the local rules can give a standing OK here: no draft step, no user turn.
-They name the repos and the login it holds for. It covers, on the user's own PR:
+- a short reply with no `@mention`: a fix (`Fixed in <sha9>: …`), a decline, or why it stays open;
+- the resolve of a thread that you judged (§ 2), through the tool and with its evidence.
 
-- your reply in a thread: a fix (`Fixed in <sha9>: ...`), a decline (why the finding
-  does not hold, or is out of scope), or why it stays open; short, no `@mention`;
-- resolving a thread you judged addressed (§ 2), through `rig tracker threads resolve` with its
-  evidence.
-
-With no local rules, show the user the verdicts and the replies first, and post after their
-word.
-
-The tool refuses everything else: another repo, another author's PR,
-an empty text or one with an `@mention` (that one is the user's), a resolve without its
-evidence.
+Without local rules, show the user the verdicts and the replies, and post after their word.
 
 ## After the first approval
 
-Before a person approves the PR, fix the findings of people, Copilot and bots into the
-PR's commits. If the local rules want no new commit after the first approval, this holds on a
-`human` thread after that point:
+Before a person approves, fix the findings into the commits of the PR. If the local rules want no
+new commit after the first approval, then from that point:
 
-- **Fixed** is only for a blocker: a finding in a review whose state is
-  CHANGES_REQUESTED. Tell the user what the new commit breaks in the local rules.
-- **Every other finding** of a person (a comment, a suggestion, a nit, a "non-blocking /
-  follow-up" one) goes to a follow-up PR. Reply `Follow-up: <PR url or ticket key>`, and
-  leave the thread for the reviewer to resolve, or resolve it with `--answer` when the
-  reply settles it.
-- A `bot` thread that comes after the approval: answer it, or move it to the same
-  follow-up PR. Push no fix for it here.
+- **A blocker** (a finding in a review with the state CHANGES_REQUESTED) gets a fix. Tell the user
+  what the new commit breaks in the local rules.
+- **Each other finding** goes to a follow-up PR. Reply `Follow-up: <PR url or ticket key>`. Leave a
+  person's thread for them to resolve, or resolve it with `--answer` when the reply settles it.
+- **A new `bot` thread**: answer it, or move it to the follow-up PR. Push no fix for it here.
 
 ## 1. List
 
-`rig tracker threads list <repo>#<n>...`, or `list --mine` for every open PR of the user in
-the own repos (`--repo R` for one). Per unresolved thread it prints the id, `path:line`,
-kind and opener, the last comment's author and id, GitHub's `outdated`, and two **hints**:
+`rig tracker threads list <repo>#<n>...`, or `list --mine` for each open PR of the user (`--repo R`
+for one repo). For each open thread it prints the id, `path:line`, the opener's kind (`bot`,
+`human`, or `own` for the user's note), the last comment, and two hints:
 
-- `line gone` / `line still at head`: the commented line's text in the file at the head
-  (rebase-proof; the user's PRs are restacked often, so a compare from the comment's
-  commit means nothing);
-- `commits since`: the PR's non-merge commits authored after the comment that change
-  the file, the candidates for `--fix`.
+- `line gone` or `line still at head`: the text of the commented line at the head;
+- `commits since`: the commits after the comment that change the file (candidates for `--fix`).
 
-It also counts **review bodies**: findings written in a review's summary (a table of
-findings, Copilot's overview) have no thread and nothing to resolve. They
-go into your report, unless the local rules name another place.
+It also counts the **review bodies**: findings in the summary of a review. They have no thread, so
+they go into your report, unless the local rules name another place.
 
-Done when: every PR named is listed, and you have each unresolved thread's id.
+Done when: you have the id of each open thread of each PR.
 
-## 2. Judge each thread
+## 2. Judge
 
-A hint points; the code decides. Read each thread as SKILL.md § Judge a thread says.
-Each thread lands in one verdict:
+Read each thread as SKILL.md § Judge a thread says, and give it one verdict:
 
-- **Fixed** (SKILL.md § Judge a thread). Evidence: `--fix <sha>`.
-- **Declined**: the finding does not hold (the case cannot arise; a rule the repo states
-  otherwise; the code already does it) or is out of this PR's scope. Declining is your
-  call on a `bot` and a `human` thread alike:
-  close a declined human thread too. Evidence: `--answer`
-  (your reason, posted), with `--reason` naming the code you checked.
-- **Settled**: the thread's last comment already closes it: the reviewer's own
-  agreement on a `human` thread ("ok", "makes sense", "fine as is"), or the user's
-  reply on a `bot` thread that the code you read confirms. Evidence:
-  `--settled-by <comment id>`.
-- **Open**: a partial fix with the rest still due; a product decision (behaviour,
-  scope the user owns, a choice between designs the code cannot settle); a finding
-  still unclear after reading the code; an `own` thread with no fix commit (the user's
-  note to themselves). Reply with `rig tracker threads reply` when the reviewer should know why
-  (`Needs a product decision: <question>. Left open.`), then report it.
+| Verdict | When | Evidence |
+|---|---|---|
+| **Fixed** | SKILL.md § Judge a thread | `--fix <sha>` |
+| **Declined** | the finding does not hold, or is out of scope. This is your decision, for a bot and for a person | `--answer '<why>'`, and `--reason` with the code that you read |
+| **Settled** | the last comment closes it: the reviewer agrees on a `human` thread, or the user's reply on a `bot` thread that the code confirms | `--settled-by <comment id>` |
+| **Open** | a partial fix; a product decision; a finding that is not clear after you read the code; an `own` note with no fix | a reply, if the reviewer must know why |
 
-Copilot never answers back. Its finding ids (`[CMT-03]`, `[CPP-03]`, `[NAME-02]`) name the rule it cites.
+A bot never answers back, so do not wait for it. Its finding id (`[CMT-03]`) names its rule.
 
-Done when: every unresolved thread has a verdict, and each Fixed, Declined or Settled
-one has its evidence.
+Done when: each open thread has a verdict, and each Fixed, Declined or Settled one has its evidence.
 
 ## 3. Answer and resolve
 
-Per thread, by verdict:
-
     rig tracker threads resolve <repo>#<n> <thread> --fix <sha> --reason '<what changed>' \
         [--reply 'Fixed in <sha9>: <what changed, one clause>.']
-    rig tracker threads resolve <repo>#<n> <thread> --answer '<why it does not hold, one or two sentences>.' \
-        --reason '<the code checked, path:line>'
-    rig tracker threads resolve <repo>#<n> <thread> --settled-by <id> --reason '<why moot>'
+    rig tracker threads resolve <repo>#<n> <thread> --answer '<why it does not hold>.' \
+        --reason '<the code that you read, path:line>'
+    rig tracker threads resolve <repo>#<n> <thread> --settled-by <id> --reason '<why>'
     rig tracker threads reply   <repo>#<n> <thread> --text 'Needs a product decision: <question>. Left open.'
 
-`-n` first when in doubt: it checks the evidence and prints what it would post. A `--reply`
-with `--fix` names the commit so the reviewer knows what to read: required on a `human`
-thread, optional on a `bot` one. The local rules can ask for more in the reply, for example
-the result of a review pass. Single-quote each text (a `$` or backtick inside double quotes
-sends the call to the classifier).
+- `-n` checks the evidence and prints the post, and changes nothing.
+- A Fixed `human` thread needs `--reply`. The local rules can ask for more in it.
+- Put each text in single quotes.
+- If the tool refuses, it names the evidence that failed. Correct it, or make the thread Open.
+- **An amended fix** keeps its old author date, and the tool then refuses it (`was written before
+  the thread's comment`). Amend with `git commit --amend --no-edit --date=now` before the push.
 
-The tool checks the evidence before it writes: a `--fix` commit is the PR's own, non-merge,
-authored after the thread's first comment, and changes the thread's file, or a file its
-comments name (a finding can put its cause there); an `--answer` is refused on an `own`
-thread; a `--settled-by` comment is the thread's last, by the opener on a `human` thread and
-by the user on a `bot` one. A refusal names what failed: fix the evidence, or give the
-thread its Open verdict.
-
-An amend keeps the old author date, so the tool refuses a fix that you amended into the PR's
-one commit (`was written before the thread's comment`). Amend a fix with
-`git commit --amend --no-edit --date=now`, before the push.
-
-Done when: every Fixed, Declined and Settled thread printed `resolved`, every Open one
-you answered printed `replied`, and all are in `resolved.md`.
+Done when: each Fixed, Declined and Settled thread printed `resolved`, and each answered Open one
+printed `replied`. The tool writes each one to `.spec/pr/resolved.md`.
 
 ## 4. Report
 
-One line per PR: `<repo>#<n> | resolved <k>: <thread path:line (sha, declined or
-settled)> | open <m>: <path:line + reason, max 15 words each> | review bodies <j>`.
-Under a fanout, that is your reply to the coordinator; the open threads are the
-product questions for the user.
+One line for each PR. In a fanout, send it to the coordinator:
 
-Done when: `rig tracker threads list` of each PR shows only the threads you reported open.
+    <repo>#<n> | resolved <k>: <path:line (sha, declined or settled)> | open <m>: <path:line + reason, 15 words at most> | review bodies <j>
+
+Done when: `list` shows only the threads that you reported as open.
