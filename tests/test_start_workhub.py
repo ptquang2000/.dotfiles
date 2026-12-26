@@ -74,6 +74,7 @@ class StartWorkhub(unittest.TestCase):
         r = self.start()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.windows(), ["1 shell", "2 nvim", "3 fanout-1"])
+        self.assertEqual(self.tmux("display-message", "-p", "-t", "=my_work:", "#{window_name}"), ["nvim"])
         self.assertEqual(self.ran("nvim"), [self.work])
         self.assertEqual(self.ran("claude")[0], self.work)
 

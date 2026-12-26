@@ -66,7 +66,11 @@ new_window() { tmux new-window -d -t "=$session:" -n "$1" -c "$dir" -P -F '#{pan
 
 if tmux has-session -t "=$session" 2>/dev/null; then
     echo "start-workhub: the tmux session $session runs already"
-    if [[ -z "$(running 'n?vim' -s -t "=$session")" ]]; then window "$(new_window nvim)" nvim; fi
+    if [[ -z "$(running 'n?vim' -s -t "=$session")" ]]; then
+        pane=$(new_window nvim)
+        window "$pane" nvim
+        tmux select-window -t "$pane" # show it: a window in the background looks as if nothing started
+    fi
 else
     window "$(tmux new-session -d -s "$session" -n nvim -c "$dir" -P -F '#{pane_id}')" nvim
 fi
