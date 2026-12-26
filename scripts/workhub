@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build WORK.md, the page of the Claude sessions and the tickets in work now. Nobody edits WORK.md: it is made again from its sources.
 
-    workhub                    read the sources, write ~/work/WORK.md, print what changed
+    workhub                    read the sources, write WORK.md in the work folder, print what changed
     workhub --offline          build from the last answers in the cache
     workhub --out F [KEY...]   write F, only these tickets (no change of the cache's list, no line in WORK.done.md)
+    workhub --dir              print the work folder, and do nothing else
 
-Sources: GitHub (the user's open PRs, with gh), Jira (assigned to the user, not done), docs/*-review/tickets/KEY.md
+Sources: GitHub (the user's open PRs, with gh), Jira (assigned to the user, not done), *-review/tickets/KEY.md of the archives
 (questions), the "after:" line of the PR articles, .spec/KEY of each worktree (sessions; .ralph/KEY for an old one), the newest row of the
 ledger, and the hand notes in notes/KEY.md. A line "waits: <who>: <what>" there overrides what this script finds.
 The sessions come from Claude's own list of the live ones (~/.claude/sessions, this machine only) and from the run files in .spec/KEY:
@@ -43,6 +44,8 @@ def words(key, default=""):
 
 WORK = os.path.expanduser(conf("WORKHUB_DIR") or "~/work")
 CACHE = f"{WORK}/.cache/workhub"
+FANOUT = os.path.expanduser(conf("FANOUT_HOME") or f"{WORK}/.fanout")
+ARCHIVES = os.path.expanduser(conf("FANOUT_DOCS") or f"{FANOUT}/archives")  # the notes of the sessions that ended
 KEY = r"[A-Z]+-\d+"
 JIRA = (conf("WORKHUB_JIRA") or "").split()
 QA, NEW = words("WORKHUB_QA", "Ready for QA"), words("WORKHUB_NEW", "Open,To Do,Backlog")
@@ -113,17 +116,17 @@ def cached(name, read, offline, failed):
 
 def questions(key):
     """The open questions of a defect report: [(who, short text)], and the path of the ticket file."""
-    for path in glob.glob(f"{WORK}/docs/*-review/tickets/{key}.md"):
+    for path in glob.glob(f"{ARCHIVES}/*-review/tickets/{key}.md"):
         block = re.search(r"^## Questions\n(.*?)(?=^## |\Z)", text_of(path), re.M | re.S)
         found = re.findall(r"^- (?!answered)([^:,]+)(?:, not asked)?: (?:\*\*(.+?)\*\*|(see [A-Z]+-\d+))", block.group(1), re.M) if block else []
         return [(w.strip().lower() if w.lower() == "you" else w.strip(), a or b) for w, a, b in found], path
-    return [], next(iter(glob.glob(f"{WORK}/docs/*-review/removed/tickets/{key}.md")), None)  # its questions can be old: only a link
+    return [], next(iter(glob.glob(f"{ARCHIVES}/*-review/removed/tickets/{key}.md")), None)  # its questions can be old: only a link
 
 
 def after(pr):
     """The open PRs that must merge first, from the article of the defect report."""
     where = f"{SHORT.get(pr['repo'], pr['repo'])}/{pr['n']}.md"
-    text = "".join(text_of(p) for d in ("", "removed/") for p in glob.glob(f"{WORK}/docs/*-review/{d}{where}"))
+    text = "".join(text_of(p) for d in ("", "removed/") for p in glob.glob(f"{ARCHIVES}/*-review/{d}{where}"))
     line = re.search(r"^after: (.*)$", text, re.M)
     return re.findall(r"#(\d+)", line.group(1)) if line else []
 
@@ -203,7 +206,7 @@ def live_sessions():
 def session_list(dirs, tickets):
     """The sessions for the page, the ones that need the user first: [(done, state, name, [(label, text)], [paths and links])]."""
     out, live = [], live_sessions()
-    coordinator = (re.findall(r"^Coordinator: *(\S+)", text_of(f"{WORK}/.fanout/FANOUT.md"), re.M) or [""])[0]
+    coordinator = (re.findall(r"^Coordinator: *(\S+)", text_of(f"{FANOUT}/FANOUT.md"), re.M) or [""])[0]
     for name in {**dirs, **live}:
         run, me = newest(dirs.get(name, [])), live.get(name)
         at, d, files = run or (0, "", {})
@@ -306,9 +309,13 @@ def judge(status, prs, asked, sess, note, open_prs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--dir", action="store_true")
     ap.add_argument("--out", default=f"{WORK}/WORK.md")
     ap.add_argument("keys", nargs="*")
     a = ap.parse_args()
+    if a.dir:
+        print(WORK)
+        return 0
     a.out = os.path.abspath(a.out)
     os.makedirs(CACHE, exist_ok=True)
     lock = lock_file(f"{CACHE}/lock")  # noqa: F841 (it holds the lock)
@@ -325,11 +332,12 @@ def main():
     dirs = collections.defaultdict(list)
     for pattern in (p + d for p in ("", ".fanout/*/", ".fanout/*/*/", ".fanout/.*/*/") for d in (".spec/*", ".ralph/*")):
         for d in glob.glob(f"{WORK}/{pattern}"):
-            dirs[os.path.basename(d)].append(d)
+            if not d.startswith(ARCHIVES + "/"):
+                dirs[os.path.basename(d)].append(d)
     if not JIRA:
         jira = local_tickets(by_key, dirs)
     rows = {}
-    for i, line in enumerate(text_of(f"{WORK}/.fanout/FANOUT.md").split("\n## Handoff\n")[0].splitlines(), 1):
+    for i, line in enumerate(text_of(f"{FANOUT}/FANOUT.md").split("\n## Handoff\n")[0].splitlines(), 1):
         if m := re.match(rf"\| ({KEY}) \| (?!. \||\d+ \|)(.+?) \|", line):
             rows[m.group(1)] = (i, m.group(2))
     groups, now = collections.defaultdict(list), {}
@@ -361,11 +369,11 @@ def main():
             say("note", cut(first, 220))
         if note:
             say("", link(note_path))
-        docs = [ticket_file, sess and sess[3], *[d for d in [f"{WORK}/docs/{key}"] if os.path.isdir(d)]]
+        docs = [ticket_file, sess and sess[3], *[d for d in [f"{ARCHIVES}/{key}"] if os.path.isdir(d)]]
         for d in filter(None, docs):
             say("open", link(d))
         if key in rows:
-            say("open", link(f"{WORK}/.fanout/FANOUT.md") + f":{rows[key][0]}")
+            say("open", link(f"{FANOUT}/FANOUT.md") + f":{rows[key][0]}")
         groups[group].append(out)
     page = ["# Work now", "", "Made by workhub. Do not edit: write in notes/KEY.md. " + (f"Jira {jira_at}, " if JIRA else "") + f"GitHub {prs_at}."]
     page += [f"**NOT READ: {', '.join(failed)}. The old values stay.**"] if failed else []

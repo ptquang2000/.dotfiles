@@ -41,7 +41,7 @@ class Page(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.put("notes/ABC-1.md", "# ABC-1\nwaits: Sam: answer\n\nMy own text.\n")
-        self.put("docs/x-review/ios/1.md", "# 1 | ABC-1 | x\nafter: #2 (git conflict)\n")
+        self.put(".fanout/archives/x-review/ios/1.md", "# 1 | ABC-1 | x\nafter: #2 (git conflict)\n")
         self.cache("jira", {k: {"title": "A title", "status": "In Review", "type": "Bug", "priority": "Major"} for k in ("ABC-1", "ABC-2")})
         self.cache("prs", [pr(1), pr(2, title="ABC-2: iOS | y")])
 
@@ -53,6 +53,15 @@ class Page(unittest.TestCase):
 
     def cache(self, name, data):
         self.put(f".cache/workhub/{name}.json", json.dumps({"at": "2026-12-26 12:00", "data": data}))
+
+    def test_dir_and_archives(self):
+        env = {**os.environ, "WORKHUB_DIR": self.tmp.name}
+        self.assertEqual(subprocess.run([sys.executable, WORKHUB, "--dir"], env=env, capture_output=True, text=True).stdout, self.tmp.name + "\n")
+        self.put(".fanout/archives/old-run/.spec/old-run/WAIT", "Which one?")
+        self.put(".fanout/new-run/.spec/new-run/WAIT", "Which two?")
+        subprocess.run([sys.executable, WORKHUB, "--offline"], env=env, check=True)
+        self.assertIn("**new-run**", self.read("WORK.md"))
+        self.assertNotIn("**old-run**", self.read("WORK.md"), "an archived run is no session")
 
     def read(self, name):
         with open(os.path.join(self.tmp.name, name), encoding="utf-8") as f:

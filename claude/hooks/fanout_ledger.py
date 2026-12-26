@@ -2,8 +2,9 @@
 # (allow-pr.py, no-ask-stop.py), following a frozen local copy to the
 # live ledger on a Windows host.
 #
-# The ledger is ~/work/.fanout/FANOUT.md (one per machine, for all repos;
-# FANOUT_HOME overrides the directory, the tests use it). Without it, the old
+# The ledger is FANOUT.md in .fanout of the work hub (one per machine, for all repos).
+# The hub is WORKHUB_DIR, in the environment or in rig.conf, else ~/work. FANOUT_HOME
+# overrides the .fanout folder, the tests use it. Without it, the old
 # place: the first .worktree/FANOUT.md (or FANOUT.md) at or above the session's
 # cwd, so a fanout started before the move keeps working. When the coordinator moves the live ledger to a host and the
 # local one stays as a frozen copy, the local copy's head (its first 20 lines)
@@ -41,9 +42,20 @@ POINTER = (
 SAFE_PATH = re.compile(r'^[A-Za-z]:\\[^"\'`$;|&<>\r\n]*FANOUT\.md$')
 
 
+def conf(key):
+    """A setting as rig and workhub read it: the environment, else the last KEY=VALUE of
+    rig.conf (RIG_CONF, default ~/.config/rig/rig.conf). '' when there is none."""
+    v = os.environ.get(key)
+    if not v:
+        text = read_text(os.environ.get('RIG_CONF') or os.path.expanduser(os.path.join('~', '.config', 'rig', 'rig.conf'))) or ''
+        found = re.findall(r'^[ \t]*%s[ \t]*=[ \t]*(\S.*?)[ \t]*$' % re.escape(key), text, re.M)
+        v = found[-1] if found else ''
+    return os.path.expanduser(v)
+
+
 def home_dir():
     """The directory of the machine's one ledger, its archive and prompt files."""
-    return os.environ.get('FANOUT_HOME') or os.path.join(os.path.expanduser('~'), 'work', '.fanout')
+    return conf('FANOUT_HOME') or os.path.join(conf('WORKHUB_DIR') or os.path.join(os.path.expanduser('~'), 'work'), '.fanout')
 
 
 def is_home(local):

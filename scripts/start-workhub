@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Open the work folder in tmux: window 1 is nvim, window 2 is the Claude coordinator of the fanout.
 #
-#   start-workhub [-d] [DIR]     DIR: default $WORKHUB_DIR, else ~/work.  -d: do not attach
+#   start-workhub [-d] [DIR]     DIR: default WORKHUB_DIR (environment, else rig.conf), else ~/work.  -d: do not attach
 #
 # The tmux session has the name of the folder. On a tmux server that runs already, it is one more session. If the session is
 # there already (for example from tmux-sessionizer), this adds only what is missing, nvim or the coordinator, then attaches.
@@ -17,7 +17,14 @@ case "${1:-}" in
 -*) echo "start-workhub: unknown option $1 (see -h)" >&2; exit 2 ;;
 esac
 
-dir=${1:-${WORKHUB_DIR:-$HOME/work}}
+conf() { # the value of a setting: the environment, else the last line of rig.conf
+    local file=${RIG_CONF:-$HOME/.config/rig/rig.conf}
+    if [[ -n "${!1:-}" ]]; then echo "${!1}"; elif [[ -r "$file" ]]; then sed -n "s/^$1=//p" "$file" | tail -1; fi
+}
+
+dir=${1:-$(conf WORKHUB_DIR)}
+dir=${dir:-$HOME/work}
+dir=${dir/#\~\//$HOME/}
 dir=$(cd "$dir" && pwd)
 session=$(basename "$dir" | tr .: __)
 ledger=$dir/.fanout/FANOUT.md
@@ -25,11 +32,6 @@ ledger=$dir/.fanout/FANOUT.md
 for tool in tmux nvim claude; do
     command -v "$tool" >/dev/null || { echo "start-workhub: $tool is not installed" >&2; exit 1; }
 done
-
-conf() { # the value of a setting: the environment, else the last line of rig.conf
-    local file=${RIG_CONF:-$HOME/.config/rig/rig.conf}
-    if [[ -n "${!1:-}" ]]; then echo "${!1}"; elif [[ -r "$file" ]]; then sed -n "s/^$1=//p" "$file" | tail -1; fi
-}
 
 running() { # running NAME_REGEX ARGS...: the place of a window with this name that runs a program (a shell means: it ended)
     local name=$1; shift
@@ -48,7 +50,7 @@ command_line() { # the claude command of the next coordinator
     kind=$(conf SESSION_KINDS | tr , '\n' | sed -n 's/^coordinator=//p')
     if [[ "$kind" == */* ]]; then line+=" --model ${kind%/*} --effort ${kind#*/}"; fi
     if [[ -r "$ledger" ]]; then
-        line+=" 'Resume the ticket fanout from $ledger: fanout skill, SESSIONS.md § Resume. You are $name.'"
+        line+=" 'Resume the ticket fanout from $ledger: fanout skill, HANDOFF.md § Resume. You are $name.'"
     fi
     echo "$line"
 }

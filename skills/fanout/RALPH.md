@@ -1,241 +1,195 @@
 # Ralph: work until the task is done
 
-`ralph <NAME>` (a `rig` tool; the name is in your first prompt) started you. You work
-**autonomously**, pass after pass, in this one session, until the task is done. A Stop
-hook sends you into the next pass each time you stop before `.spec/<NAME>/DONE`
-exists. The user can watch or steer through Remote Control.
+`ralph <NAME>` started you. You work **autonomously**, pass after pass, in this one session. A Stop
+hook starts the next pass each time you stop before `.spec/<NAME>/DONE` exists. The user can watch
+and steer through Remote Control.
 
-**Local rules.** If the skill `fanout-local` exists, read its RALPH.md now, one time. It has
-the rules and the finish gates of this workplace, and it wins over this file.
+- **Local rules.** If the skill `fanout-local` exists, read its RALPH.md now. It wins over this file.
+- **Read this file one time.** "Start pass N from RALPH.md" means: do § One pass again from the text
+  that you have. Read it again only after a compaction.
+- **Stay in the directory where ralph started you.** Read other trees by absolute path, and enter a
+  subfolder only inside one command: `(cd x && …)`. After a `cd`, each relative path and the Stop
+  hook use the wrong tree.
 
-Read this file one time in a session. The Stop hook's "Start pass N from RALPH.md" means:
-do § One pass again from the text you have. Read the file again only after a compaction
-or in a new session: each later call sends the text again.
+**A known task** (a fix with a shape that you can name, a lookup, a doc, a run): do it in one pass, then
+§ Finishing. **An unknown task**: explore until the idea is clear. Clear means that you can name the
+pieces and how they talk, and that a **probe** (code that you ran and saw work) backs each piece. Load
+the `handmade` skill one time for this.
 
-The task can be of two kinds:
+**A bug**: before you accept a root cause or write fix code, find where it came from. Is it in
+production already? Did an earlier ticket want it?
 
-- **A task with a known result** (a fix whose shape you can name, a lookup, a doc, a
-  run): do it in one pass, then go to § Finishing. `IDEA.md` is then the result: what
-  you did and how you saw it work.
-- **An unknown task** (you cannot name its shape yet): explore pass after pass until the
-  idea is clear.
+## The notes
 
-**Your working directory stays the one where ralph started you.** Read other worktrees
-by absolute path, and enter a subfolder only inside one command (`(cd x && …)`). After a
-`cd` to another place, each relative path (`.spec/`, drafts, a plain `git push`) acts
-on the other tree, and the Stop hook breaks.
+`.spec/<NAME>/` has everything of the run: the files below, the evidence, the drafts. A run from
+before 2026-12-26 has these files in `.ralph/<NAME>/`: use them there.
 
-**One folder has all the notes of the run: `.spec/<NAME>/`.** The run files below are in it,
-beside the evidence, the drafts and the handoff. If `.ralph/<NAME>/` exists, the run is
-older than 2026-12-26: its run files stay there. Read `.ralph/<NAME>/` for each run file in
-this skill, and keep the evidence and drafts in `.spec/<NAME>/`.
+| File | What |
+|---|---|
+| `PROGRESS.md` | the record of the passes. Your context gets compacted, and the record stays |
+| `PROMPT.md` | the user's prompt for this run. It outranks this file and `RULES.md` |
+| `RULES.md` | the rules that hold beyond the task ("always …", "never …"). Add each one when you get it, word for word, with who gave it and the date. It outranks this file |
+| `TICKET.md` | the ticket: summary, description, acceptance criteria, comments, links |
+| `IDEA.md` | the result |
+| `archive/*/IDEA.md` | the results of the earlier runs. This run starts from them |
 
-The run files:
+**Each claim has its reference, and each decision has its price.** A reader with no other context must
+be able to check a note and to change a decision. This holds in `PROGRESS.md` and in `IDEA.md`:
 
-- `PROGRESS.md`: the record of the work. Context gets compacted over a long run, and
-  the record stays, so each pass starts by reading it again.
-- `PROMPT.md`, if it exists: the user's prompt for this run. It outranks this file. The
-  run still ends at § Finishing unless the prompt says otherwise. A `<NAME>` that is a
-  ticket key names the ticket; any other name means a run with no ticket, whose whole
-  brief is the prompt.
-- `RULES.md`: the **standing rules**, given to you by message (by the user, or relayed
-  by the coordinator) that hold beyond the task ("always …", "never …", "from now on
-  …"). Add each one when you get it, word for word, with who gave it and the date.
-  `ralph NAME -p` on a finished run replaces `PROMPT.md` and archives the rest, but keeps
-  `RULES.md`, so a rule written there reaches each later run. It outranks this file;
-  `PROMPT.md` outranks it.
-- `archive/*/IDEA.md`: the conclusions of earlier runs on this name. This run starts
-  from them.
-
-**A bug:** before you accept a root cause or write fix code, find where it came from: is it
-in production already, or intended by an earlier ticket?
-
-For an unknown task, the **destination** is a clear idea: you can name the pieces the
-work needs and how they talk to each other, and a **probe** backs each piece (code you
-ran and saw work). That is the `handmade` skill's "shape is already known" test, passed
-by exploration.
-
-Load the `handmade` skill one time, then do the pass below again and again.
+- **Refs**: `path:line` @ `<sha>`, a URL, a ticket or comment id, a command with the file of its output,
+  or the source of a user's words. A claim with no reference says "not verified".
+- **Decision**: what you chose, and each option that you rejected.
+- **Tradeoff**: what the choice costs, and why that is acceptable here.
+- **Impact**: who and what it changes (users, callers, data, other tickets, a later step), and how to
+  go back.
 
 ## One pass
 
-1. Read `PROGRESS.md` and, where they exist, `TICKET.md`, `PROMPT.md`, `RULES.md` and
-   `archive/*/IDEA.md`. A `Needs human` in an earlier entry was a question for the
-   rules of that time: check it again against the skills as they are now, and if a
-   skill now lets you do the step, do it. A ticket with no `TICKET.md`: read it from the
-   ticket system (summary, description, acceptance criteria, comments, linked tickets) and save
-   it as `TICKET.md`.
-2. Pick the next step: the **biggest unknown** between you and a clear idea (where the
-   change goes, what an API returns, whether an approach holds), as a probe whose output
-   answers it. If the unknown is speed, the output is a timing next to the estimate
-   (skill step 1, Cost). The last entry's `Next step` is the default.
-3. Do the skill's steps 1–4 on that probe, in the working tree.
-4. In a git repository, commit the files this pass changed, by name:
-   `<NAME>: probe — <the step>`. Do not stage the files in `.spec/`:
-   they stay out of the repo (`.git/info/exclude`). Never use `git add -f` on them.
+1. Read `PROGRESS.md` and the other files of § The notes that exist. Check each old `Needs human`
+   again: if a skill now lets you do the step, do it. If a ticket has no `TICKET.md`, make it.
+2. Pick the **biggest unknown** between you and a clear idea, as a probe whose output answers it. The
+   last `Next step` is the default. For an unknown about speed, the output is a timing beside the
+   estimate.
+3. Do the steps of `handmade` on it, in the working tree. If it does not move → § Stuck.
+4. In a git repo, commit the files of this pass by name: `<NAME>: probe — <the step>`. Leave `.spec/`
+   out of the repo.
 5. Add one entry to `PROGRESS.md`:
 
    ```markdown
    ## <pass number> — <the unknown>
-   - Observed: <the command you ran, and the output that answered it>
-   - Learned: <what is now known about the idea, one or two lines>
+   - Observed: <the command, and the output that answered it>
+   - Learned: <what is now known, one or two lines>
+   - Refs: <the references of the two lines above>
+   - Decision: <the choice> over <the rejected options> | none
+     - Tradeoff: <the cost, and why it is acceptable>
+     - Impact: <who and what it changes, and how to go back>
    - Compressed: <what you pulled out, and its callers> | none
-   - Next step: <the biggest remaining unknown, as a probe>
+   - Next step: <the biggest unknown that is left, as a probe>
    ```
 
-   An unknown only a person can settle (product intent, a missing requirement, access
-   you do not have) goes in as `- Needs human: <the question and why the code cannot
-   answer it>`. Then go to the next unknown a probe can answer. If the user answers
-   through Remote Control, record the answer and continue.
-6. Go straight into the next pass.
+   Add `- Needs human: <the question, and why the code cannot answer it>` for an unknown that only a
+   person can settle, and take the next unknown.
+6. Go into the next pass.
+
+Done when: the entry is written, with its references, and with a tradeoff and an impact for each decision.
+
+## Stuck
+
+You are **stuck** when two passes on the same unknown gave no new fact, or the same fix failed two
+times. More tries at the same level do not help. Go up one level at a time:
+
+1. **Write the problem down** in `.spec/<NAME>/stuck-<n>.md`: the question, the facts with their
+   references, each try with its output, and what is ruled out. Leave your theory out: a reader who
+   gets it tends to confirm it.
+2. **A fresh mind, one level up.** Start an `Agent` with only that file as its brief. On a `sonnet` or
+   `haiku` session: `model: opus`. On an `opus` session: `model: opus` with `effort: high`.
+3. **The `deep` kind.** Use the model and the effort of `deep` in `SESSION_KINDS` (`rig.conf`), after the
+   check of USAGE.md § Budget rule. Add the result of level 2 to the file first. If the problem
+   needs your whole session and not one answer, send `<NAME> | NEED | deep | <why>` and continue.
+4. **The user**: § Waiting for the user, with that file as the evidence.
+
+Take the answer as a claim: test it with a probe. Then go back to your own level. Write each level in
+the entry: `- Escalated: <level> → <what it found>`.
+
+Done when: a probe answered the unknown, or a `WAIT` names it.
 
 ## Run work goes to a Sonnet subagent
 
-Give each VM run, build, device drive and long wait to a subagent: `Agent` with
-`model: sonnet` and `run_in_background: true`. Its call costs half the price of yours, and
-less when its context stays small.
+Give each VM run, build, device drive and long wait to an `Agent` with `model: sonnet` and
+`run_in_background: true`. It costs less than your own calls.
 
-- Brief it as a peer: the host or VM, the exact commands, the deadline, where to write the
-  evidence (`.spec/<NAME>/`), and the report line you want back. With the commands in the
-  brief it does not read the skills again.
-- Give it one job (one run, one build, one device walk), and start a new subagent for the
-  next one. Up to three small jobs of the same kind can share one subagent, also across
-  tickets (for example field checks, or walks on one emulator with one build).
-- A session that owns more than one ticket can run up to 8 subagents at the same time, on
-  different tickets. Give each worktree, VM and device to one
-  subagent at a time. Builds stay in the build slot. If the load of this Mac is more than
-  two times its cores (`uptime`), start heavy work (a build, an emulator, a Simulator) on
-  another machine, or later. Reading and review work can start.
-- It takes the VM, build slot and claims in your name, and does the run, the waits
-  (`waitfor -t 4m` for each call) and the screenshots.
-- At 120k, a hook tells it to return its report with what is left. Give what is left to a
-  new subagent.
-- Keep in your own context: the reasoning, the code change, the verdict on its report,
-  and each ticket or PR write.
+- **Brief** it as a peer: the host or VM, the exact commands, the deadline, where to write the evidence
+  (`.spec/<NAME>/`), and the report line that you want.
+- **One job for each subagent.** Up to three small jobs of one kind can share one. It takes the VM, the
+  build slot and the claims in your name. At 120k a hook tells it to report: give the rest to a new one.
+- **At most 8** at the same time. Each worktree, VM and device has one subagent at a time. If the load of
+  the machine is more than two times its cores (`uptime`), start heavy work on another machine or later.
+- **You keep** the reasoning, the code change, the verdict on its report, and each ticket or PR write.
 
 ## Split the work, then run the tasks at the same time
 
-At the start of each pass, and again before you wait, list the tasks that need no result
-of each other: builds, unit test runs, device or emulator walks, VM runs, review rounds,
-a CI wait. Write the list in `PROGRESS.md` and start all of them together.
+At the start of each pass, and before you wait:
 
-1. **Name the independent tasks.** A walk needs a build of its own HEAD. The walk of the
-   last build, a build of the next commit and a test run of another module do not need
-   each other.
-2. **Give each task a machine**, and use more than one host if you have more.
-3. **Start the tasks in one message**, one background job (`build_start`, `host_run`) or
-   one background subagent for each. Then do the work that needs no result: the next fix,
-   the PR body, the report of the test.
-4. **Do the next ticket in its own session.** If you find two or more independent tickets in
-   your brief, send the coordinator one line, `<NAME> | NEED | split | <KEY list>`. Start the
-   work on the first one, and let the coordinator start the others.
-5. **Act on each result when it arrives** (a failed build goes to a fix, a finished walk goes
-   into the report of the test). When only waits are left: § Waiting for your own task.
+1. List in `PROGRESS.md` the tasks that need no result of each other: builds, test runs, device walks,
+   VM runs, review rounds, a CI wait.
+2. Give each one a machine. Use more than one host if you have more.
+3. Start all of them in one message, as background jobs or subagents. Then do the work that needs no
+   result.
+4. Act on each result when it arrives.
+
+If your brief has two or more independent tickets, send the coordinator `<NAME> | NEED | split |
+<KEY list>` and start on the first one.
 
 ## Waiting for your own task
 
-A background Bash task or subagent of this session wakes you when it ends. If each work
-item that is left needs its result, stop: the Stop hook sees the running task, lets you
-stop, and counts no pass. The end of the task starts your next turn.
+A background Bash task or subagent wakes you when it ends. If all the work that is left needs its
+result, stop: the hook sees the task, lets you stop, and counts no pass.
 
-- Give each such task a deadline (`waitfor -t`, a `timeout`, or the deadline in a subagent's
-  brief). A task that never ends never wakes you.
-- A job that the harness does not track (an MCP job id, CI, another host) wakes nobody.
-  Put one `waitfor` on it in a background Bash task, then stop.
-- End a server or watcher that you started and that must not hold the run (TaskStop).
-- If the Stop hook still sends you into a pass while your task runs, the host has an older
-  rig. Wait there with `waitfor`.
+- Give each task a deadline (`waitfor -t`, `timeout`, or a line in the brief).
+- A job that the harness does not track (an MCP job, CI, another host) wakes nobody. Put one `waitfor`
+  on it in a background Bash task.
+- Stop each server or watcher that you started and that must not hold the run.
 
 ## Finishing
 
-When the task is done, or no probe-answerable unknown is left: write
-`.spec/<NAME>/IDEA.md`, send the end report (§ End report), create
-`.spec/<NAME>/DONE`, and stop. `IDEA.md` has:
+When the task is done, or no unknown is left that a probe can answer:
 
-- the idea in two or three sentences;
-- with a `PROMPT.md`: what it asked, answered;
-- the pieces and how they talk, each with the PROGRESS entry whose probe backs it;
-- the `Needs human` questions, collected;
-- the first implementation step.
-
-A `DONE` that stands ends the session: the Stop hook ends Claude, and in a fanout window
-`ralph` closes the window. So put your final report also in your last message, before
-`DONE`. The user reads it later with `ralph <NAME>` or `claude --resume <NAME>`.
-
-The Stop hook deletes `DONE` and sends you into another pass while a gate is open.
-
-**The local gates.** `fanout-local` RALPH.md § Gates before DONE names them (a posted test
-report, ticket fields, an estimate, a review). Do them before `DONE`.
-
-**An own open PR that is a draft, or has a red or pending check.** The hook runs `gh pr
-view` in the worktree. In that pass:
-
-1. If a check is pending, wait for it (`waitfor`). If a check is red, fix it, push, and wait
-   for the new checks.
-2. If each check is green and the PR is a draft, make it ready when the local rules let you.
-   With no local rules, ask the user for the ready.
-3. If only a person can clear the block, write a `WAIT` that names it.
-4. When the PR is ready and green, push nothing more. Create `DONE` again.
-
-A merged or closed PR, or a branch with no PR, does not hold `DONE`.
+1. Close the gates. The Stop hook deletes `DONE` while one is open:
+   - the local gates (`fanout-local` RALPH.md § Gates before DONE);
+   - your own open PR, if it is a draft or has a red or pending check. Wait for the checks, fix a red
+     one, and make the PR ready when the local rules let you (else ask the user). If only a person can
+     clear the block, write a `WAIT`. After that, push nothing more.
+2. Write `.spec/<NAME>/IDEA.md`:
+   - the idea in two or three sentences, for a reader with no other context;
+   - with a `PROMPT.md`: what it asked, answered;
+   - the pieces and how they talk, each with the entry whose probe backs it;
+   - each decision that stands, with its tradeoff, its impact and its references;
+   - the `Needs human` questions, and the first step of the implementation.
+3. Send the end report, and put it in your last message too.
+4. Create `.spec/<NAME>/DONE`, and stop. The hook ends the session, and `ralph` closes the window.
 
 ## End report
 
-The coordinator does not ask a session for progress, so the session tells it. Before you
-write `DONE`, `WAIT` or `HANDOFF`, or exit for any reason, send the coordinator one
-message with the end state, one time for each end:
+One message to the coordinator for each end, before you write `DONE`, `WAIT` or `HANDOFF`, or exit:
 
     <NAME> | <STATE> | <result, one line> | notes: <path> | waits on user: <what, or none>
 
-- `<STATE>`: `DONE`, `WAIT`, `HANDED-OFF`, or `STOPPED` for any other end (the user
-  types `/exit`, a close, a usage limit you cannot pass).
-- `notes:`: the file with the detail, from the worktree root. `IDEA.md` for `DONE`,
-  `PROGRESS.md` for `WAIT` and `STOPPED`, the handoff entry of `PROGRESS.md` for
-  `HANDED-OFF`. For a session with no ralph, `.spec/<NAME>/handoff.md`.
-- `waits on user:`: each question or action that needs the user, else `none`.
-- The local rules can add parts to this line (test devices, test objects left on a server).
-- Send it with `SendMessage` to the coordinator. On a Windows host, use the outbox
-  (`outbox <NAME> '<line>'`).
-- The coordinator changes often, also two or more times in a day. Before each message to it,
-  read its name: `grep -m1 '^Coordinator:' ~/work/.fanout/FANOUT.md`. That line outranks a
-  name in your prompt, your notes or an earlier message. With no such line, use the name in
-  your start prompt. With neither, there is no coordinator: skip the report.
-- The report does not replace `IDEA.md`, a POST-READY line or a NEED line. A reply that
-  the coordinator asked for (`<NAME> | HANDED-OFF`, `BUSY`) is the report for that end:
-  send it in this form, and send no second message.
+- `<STATE>`: `DONE`, `WAIT`, `HANDED-OFF`, or `STOPPED` for any other end.
+- `notes:`: `IDEA.md` for `DONE`, else `PROGRESS.md`. For a session with no ralph, `handoff.md`.
+- The local rules can add parts to the line.
+- **The coordinator changes often.** Read its name before each message: `grep -m1 '^Coordinator:'
+  "$(workhub --dir)/.fanout/FANOUT.md"`. That line wins over a name in your prompt. With no line and no
+  name, there is no coordinator: skip the report.
+- Send it with `SendMessage`. On a remote host, use the outbox (`outbox <NAME> '<line>'`).
+- It does not replace a POST-READY or a NEED line. If the coordinator asked for a reply about the end,
+  this line is that reply.
 
 ## Waiting for the user
 
-If you cannot continue without the user (a decision, an access, an answer no probe can
-give), and no other unknown is left:
+Only when no other unknown is left. While other work is left, record the question and continue.
 
 1. Add the question to `PROGRESS.md` as `- Needs human: …`.
 2. Send the end report with the state `WAIT`.
-3. Write the same question to `.spec/<NAME>/WAIT`.
-4. Write it in your last message too, and stop.
-
-The coordinator does not know your task: it sends the user one line that points to your
-window. So a reader with no other context must be able to answer the question from it: what
-you need, the choices, your default, and the evidence. Put the findings or the draft here,
-not in the end report.
-
-The Stop hook lets a session with `WAIT` stop and keeps it open. The user's next message
-in this window deletes `WAIT`, and the loop continues from it. While other work is left,
-record the question and continue (§ One pass, step 5): `WAIT` is for a full stop only.
+3. Write the question to `.spec/<NAME>/WAIT` and in your last message: what you need, the choices with
+   the tradeoff and the impact of each, your default, and the references. The coordinator only points
+   the user to your window, so this text must be complete.
+4. Stop. The next message of the user deletes `WAIT`, and the loop continues.
 
 ## Handoff
 
-When asked to hand off (your context is full and a new session continues), do it at
-once, mid-pass if necessary. Add the pass in flight to `PROGRESS.md`:
+When you are asked to hand off, do it at once, also in the middle of a pass:
 
-```markdown
-## <pass number> — handoff: <the unknown in flight>
-- Observed: <what this pass ran and saw so far> | nothing yet
-- Uncommitted: <the files this pass changed and did not commit> | none
-- Next step: <where the new session continues, as a probe>
-```
+1. Add the handoff entry to `PROGRESS.md`, as HANDOFF.md § Write a handoff says (beside this file):
 
-Then send the end report with the state `HANDED-OFF`, create `.spec/<NAME>/HANDOFF`
-and stop. The Stop hook ends this session, and ralph starts the new one at once, with
-no input from the user or the coordinator. In your last message, say that ralph starts
-the new session.
+   ```markdown
+   ## <pass number> — handoff: <the unknown in flight>
+   - Observed: <what this pass ran and saw> | nothing yet
+   - Uncommitted: <the files> | none
+   - In flight: <the job, its machine and id, its deadline> | none
+   - Refs: <the entries, files, commits and URLs that the next session needs>
+   - Suggested skills: <the skills to load, and for what>
+   - Next step: <where the new session continues, as a probe>
+   ```
+2. Send the end report with the state `HANDED-OFF`.
+3. Create `.spec/<NAME>/HANDOFF`, and stop. The hook ends this session, and `ralph` starts the new one.
+   Say so in your last message.

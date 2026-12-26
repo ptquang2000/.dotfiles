@@ -16,7 +16,7 @@
 # its threshold is blocked until it hands off. Thresholds come from the ledger's
 # `Token threshold:` line (capped under auto-compaction), else 280k coordinator /
 # 200k session on the 400K default compact window (COMPACT_AT). The ledger is
-# ~/work/.fanout/FANOUT.md, else (an old fanout) the first .worktree/FANOUT.md
+# <work hub>/.fanout/FANOUT.md (fanout_ledger.py), else (an old fanout) the first .worktree/FANOUT.md
 # (or FANOUT.md) at or above the session's cwd; a
 # frozen copy whose head says `Live ledger: HOST PATH` is read through to the live
 # one on that host (fanout_ledger.py: a cached copy up to 2 min old, fetched fresh
@@ -85,7 +85,7 @@ SLOT_REASON = (
 
 COORD_REASON = (
     "Your context is at {used}k, at or over the coordinator threshold of {limit}k "
-    "(ledger {ledger}). Hand off now, before anything else: fanout skill, SESSIONS.md "
+    "(ledger {ledger}). Hand off now, before anything else: fanout skill, HANDOFF.md "
     "§ Coordinator handoff -- fill the ledger's ## Handoff ending `Delegated by {name} at "
     "{used}k`, start the successor, write its name on the Coordinator: line, tell the user in "
     "one line. The hook stops blocking once the ledger's Handoff says `Delegated by {name}` "
@@ -103,8 +103,8 @@ SESSION_REASON = (
 )
 HOW_RALPH = ("As RALPH.md § Handoff says: append the pass in flight to PROGRESS.md, create "
              "{state}/HANDOFF, send `{key} | HANDED-OFF`, then stop.")
-HOW_CODE = ("Write .spec/{key}/handoff.md with the task, what is done, what is in flight and "
-            "the next step, send `{key} | HANDED-OFF`, then stop.")
+HOW_CODE = ("Write .spec/{key}/handoff.md as the fanout skill's HANDOFF.md § Write a handoff says, "
+            "send `{key} | HANDED-OFF`, then stop.")
 
 # Auto-compaction starts about 33k under the compact window (400K -> ~367k,
 # 1M -> ~967k; Claude Code model-config docs). A handoff must come before it,

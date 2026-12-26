@@ -29,7 +29,8 @@ type by hand):
 - Address a pane in your own session by its bare `%ID`; in any other session only as
   `S:W`, with `W` read fresh from `tmux list-windows -t S -F '#{window_index}
   #{pane_id}'` right before.
-- After every `send-keys … Enter`, capture the pane and check the line was taken.
+- Type a line with `fanout send`. After a `send-keys … Enter` by hand, capture the pane and check that
+  the line was taken.
 - Close a window with `fanout close`: it kills the pane's process tree by the pid
   `list-windows -t S -F '#{pane_id} #{pane_pid}'` gives (`taskkill /T /F`, after
   checking the pid's parent is `psmux`), never by `kill-pane` / `kill-window`;

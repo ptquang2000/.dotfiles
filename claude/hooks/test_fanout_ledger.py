@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fanout_ledger  # noqa: E402
@@ -257,6 +258,19 @@ class Worktrees(unittest.TestCase):
         with open(os.path.join(wt, '.git'), 'w') as f:
             f.write('gitdir: %s\n' % os.path.join(self.clone, '.git', 'worktrees', 'K-1'))
         self.assertEqual(fanout_ledger.clone_of(os.path.join(wt, 'src')), self.clone)
+
+    def test_work_hub(self):
+        conf = os.path.join(self.root, 'rig.conf')
+        with open(conf, 'w') as f:
+            f.write('WORKHUB_DIR=~/old\nWORKHUB_DIR = ~/hub \n')
+        with mock.patch.dict(os.environ, {'RIG_CONF': conf}):
+            del os.environ['FANOUT_HOME']
+            os.environ.pop('WORKHUB_DIR', None)
+            self.assertEqual(fanout_ledger.home_dir(), os.path.join(os.path.expanduser('~'), 'hub', '.fanout'))
+            os.environ['WORKHUB_DIR'] = self.root
+            self.assertEqual(fanout_ledger.home_dir(), os.path.join(self.root, '.fanout'))
+            os.environ.update(RIG_CONF=os.devnull, WORKHUB_DIR='')
+            self.assertEqual(fanout_ledger.home_dir(), os.path.join(os.path.expanduser('~'), 'work', '.fanout'))
 
     def test_old_place(self):
         self.assertEqual(fanout_ledger.clone_of(os.path.join(self.clone, '.worktree', 'K-1', 'src')), self.clone)
