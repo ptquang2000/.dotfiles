@@ -21,6 +21,10 @@ before you do anything here. Where the two differ, `fanout-local` wins. A line h
 says "local rules" means that skill. With no such skill, each write that other people see
 needs the user's word (WRITES.md).
 
+**What it needs:** `fanout` and `ralph` (tools of `rig`), tmux or psmux, git and gh. If
+`fanout` is not on the PATH, say so and stop: this skill cannot open a session without it.
+`rig tracker` and `hostsync` are only for a machine whose `rig.conf` has their settings.
+
 | Task | Read |
 |---|---|
 | A new fanout | steps 1–4 below |
@@ -31,6 +35,7 @@ needs the user's word (WRITES.md).
 | A session's kind, model and Remote Control | [OPEN.md](OPEN.md) |
 | The usage limit: the used %, the projection to the reset, what spends it | [USAGE.md](USAGE.md) |
 | What a session does, pass by pass, and how it ends | [RALPH.md](RALPH.md) |
+| The page of the tickets in work, `~/work/WORK.md` | the script `workhub` makes it (`workhub -h`). Nobody edits it |
 | psmux commands typed by hand | [PSMUX.md](PSMUX.md) |
 | Reviews, stacked PRs, builds, work on another host | local rules |
 
