@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Build WORK.md, the page of the tickets in work now. Nobody edits WORK.md: it is made again from its sources.
+
+    workhub                    read the sources, write ~/work/WORK.md, print what changed
+    workhub --offline          build from the last answers in the cache
+    workhub --out F [KEY...]   write F, only these tickets (no change of the cache's list, no line in WORK.done.md)
+
+Sources: GitHub (the user's open PRs, with gh), Jira (assigned to the user, not done), docs/*-review/tickets/KEY.md
+(questions), the "after:" line of the PR articles, .ralph/KEY of each worktree (sessions), the newest row of the
+ledger, and the hand notes in notes/KEY.md. A line "waits: <who>: <what>" there overrides what this script finds.
+Each source is optional. With no Jira, a ticket is a key with a session that is not done, an open PR, or a "waits:" line.
+Exit code 1: a read failed. Then the old answer stays and the top of the page says so.
+
+Settings (environment, else the KEY=VALUE lines of ~/.config/rig/rig.conf or $RIG_CONF; a list has commas):
+    WORKHUB_DIR     the work folder (~/work)
+    WORKHUB_JIRA    the command that prints the JSON of a Jira REST path, for example "jira get" (none: no Jira)
+    WORKHUB_QA      the statuses of a ticket whose code work is over (Ready for QA)
+    WORKHUB_NEW     the statuses of a ticket that nobody started (Open,To Do,Backlog)
+    WORKHUB_NAMES   short names of repositories: REPO=NAME
+"""
+import argparse, collections, datetime, glob, json, os, re, subprocess, sys, textwrap, time
+
+
+def text_of(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def conf(key):
+    path = os.environ.get("RIG_CONF") or os.path.expanduser("~/.config/rig/rig.conf")
+    found = re.findall(rf"^[ \t]*{key}[ \t]*=[ \t]*(\S.*?)[ \t]*$", text_of(path), re.M)
+    return os.environ.get(key) or (found[-1] if found else None)
+
+
+def words(key, default=""):
+    return [w.strip() for w in (conf(key) or default).split(",") if w.strip()]
+
+
+WORK = os.path.expanduser(conf("WORKHUB_DIR") or "~/work")
+CACHE = f"{WORK}/.cache/workhub"
+KEY = r"[A-Z]+-\d+"
+JIRA = (conf("WORKHUB_JIRA") or "").split()
+QA, NEW = words("WORKHUB_QA", "Ready for QA"), words("WORKHUB_NEW", "Open,To Do,Backlog")
+SHORT = dict(w.split("=", 1) for w in words("WORKHUB_NAMES"))
+PR_QUERY = """query{search(query:"is:pr is:open author:@me archived:false",type:ISSUE,first:100){issueCount nodes{... on PullRequest{
+number title url isDraft mergeable reviewDecision repository{name} reviewThreads(first:60){nodes{isResolved}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}"""
+JQL = "search/jql?jql=assignee%3DcurrentUser()%20AND%20statusCategory%21%3DDone%20ORDER%20BY%20updated%20DESC&maxResults=100&fields=summary,status,issuetype,priority"
+GROUPS = [("you", "Needs you"), ("work", "In work, or a draft with work left"), ("review", "In review"), ("held", "Waits for another merge"),
+          ("person", "Waits for a person"), ("new", "Not started"), ("qa", "With QA, or after the merge")]
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.tmp{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def call(*cmd):
+    return json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=40).stdout)
+
+
+def lock_file(path):
+    """Hold the lock until this process ends, so two runs do not mix."""
+    f = open(path, "w")
+    try:
+        import fcntl
+        fcntl.flock(f, fcntl.LOCK_EX)
+    except ImportError:  # Windows
+        import msvcrt
+        msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+    return f
+
+
+def read_jira():
+    out, token = {}, ""
+    while True:
+        d = call(*JIRA, JQL + (f"&nextPageToken={token}" if token else ""))
+        for i in d["issues"]:
+            f = i["fields"]
+            out[i["key"]] = {"title": f["summary"], "status": f["status"]["name"], "type": f["issuetype"]["name"], "priority": (f.get("priority") or {}).get("name", "")}
+        token = d.get("nextPageToken")
+        if d.get("isLast", True) or not token:
+            return out
+
+
+def read_prs():
+    s = call("gh", "api", "graphql", "-f", f"query={PR_QUERY}")["data"]["search"]
+    if s["issueCount"] > len(s["nodes"]):
+        print(f"only {len(s['nodes'])} of {s['issueCount']} PRs read", file=sys.stderr)
+    return [{"n": p["number"], "repo": p["repository"]["name"], "title": p["title"], "url": p["url"], "draft": p["isDraft"], "conflict": p["mergeable"] == "CONFLICTING",
+             "threads": sum(not t["isResolved"] for t in p["reviewThreads"]["nodes"]), "approved": p["reviewDecision"] == "APPROVED", "checks": ((p["commits"]["nodes"][0]["commit"]["statusCheckRollup"] or {}).get("state") or "none").lower()} for p in s["nodes"]]
+
+
+def cached(name, read, offline, failed):
+    path = f"{CACHE}/{name}.json"
+    if not offline:
+        try:
+            write(path, json.dumps({"at": time.strftime("%Y-%m-%d %H:%M"), "data": read()}))
+        except (subprocess.SubprocessError, OSError, ValueError, KeyError) as e:
+            failed.append(name)
+            print(f"{name} not read: {type(e).__name__}", file=sys.stderr)
+    d = json.loads(text_of(path) or '{"at": "never", "data": null}')
+    return d["at"], d["data"]
+
+
+def questions(key):
+    """The open questions of a defect report: [(who, short text)], and the path of the ticket file."""
+    for path in glob.glob(f"{WORK}/docs/*-review/tickets/{key}.md"):
+        block = re.search(r"^## Questions\n(.*?)(?=^## |\Z)", text_of(path), re.M | re.S)
+        found = re.findall(r"^- (?!answered)([^:,]+)(?:, not asked)?: (?:\*\*(.+?)\*\*|(see [A-Z]+-\d+))", block.group(1), re.M) if block else []
+        return [(w.strip().lower() if w.lower() == "you" else w.strip(), a or b) for w, a, b in found], path
+    return [], next(iter(glob.glob(f"{WORK}/docs/*-review/removed/tickets/{key}.md")), None)  # its questions can be old: only a link
+
+
+def after(pr):
+    """The open PRs that must merge first, from the article of the defect report."""
+    where = f"{SHORT.get(pr['repo'], pr['repo'])}/{pr['n']}.md"
+    text = "".join(text_of(p) for d in ("", "removed/") for p in glob.glob(f"{WORK}/docs/*-review/{d}{where}"))
+    line = re.search(r"^after: (.*)$", text, re.M)
+    return re.findall(r"#(\d+)", line.group(1)) if line else []
+
+
+def alive(pid):
+    try:
+        if os.name == "nt":  # os.kill(pid, 0) sends a Ctrl+C there
+            import ctypes
+            k = ctypes.windll.kernel32
+            handle, code = k.OpenProcess(0x1000, False, int(pid)), ctypes.c_ulong()
+            running = bool(handle) and bool(k.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+            if handle:
+                k.CloseHandle(handle)
+            return running
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def session(dirs):
+    """The newest ralph folder of a ticket: (live, waits, line, path of its notes)."""
+    best = None
+    for d in dirs:
+        files = {n: os.path.getmtime(f"{d}/{n}") for n in ("WAIT", "DONE", "HANDOFF", "IDEA.md", "PROGRESS.md") if os.path.exists(f"{d}/{n}")}
+        if files and (not best or max(files.values()) > best[0]):
+            best = (max(files.values()), d, files)
+    if not best:
+        return None
+    at, d, files = best
+    live = alive(text_of(f"{d}/ralph.pid").strip())
+    state = "live" if live else "waits for you" if "WAIT" in files else "done" if "DONE" in files else "stopped before its end"
+    heads = re.findall(r"^## (.+)$", text_of(f"{d}/PROGRESS.md"), re.M)
+    note = f"{d}/IDEA.md" if "DONE" in files and "IDEA.md" in files else f"{d}/PROGRESS.md"
+    return live, "WAIT" in files, f"{state}, {datetime.datetime.fromtimestamp(at):%m-%d %H:%M}" + (f", pass {heads[-1]}" if heads else ""), note
+
+
+def local_tickets(by_key, dirs):
+    """The tickets when there is no Jira: a session that is not done, an open PR, or a note with "waits:"."""
+    keys = {k: re.sub(rf"^{KEY}[:\s]*", "", prs[0]["title"]) for k, prs in by_key.items() if k}
+    for k in dirs:
+        s = session(dirs[k])
+        if s and (s[0] or not s[2].startswith("done")):
+            keys.setdefault(k, "")
+    for path in glob.glob(f"{WORK}/notes/*.md"):
+        k, text = os.path.basename(path)[:-3], text_of(path)
+        head = re.search(rf"^# (?:{re.escape(k)}\b[ :|]*)?(.*)$", text, re.M)
+        if re.search(r"^waits: .", text, re.M):
+            keys.setdefault(k, "")
+        if keys.get(k) == "" and head:
+            keys[k] = head.group(1)
+    return {k: {"title": t, "status": "", "type": "", "priority": ""} for k, t in sorted(keys.items())}
+
+
+def pr_words(p):
+    checks = {"success": "green", "failure": "CHECKS FAIL", "error": "CHECKS FAIL", "pending": "checks run", "expected": "checks run"}.get(p["checks"], "no checks")
+    return ", ".join(["draft" if p["draft"] else "approved" if p["approved"] else "ready", checks] + (["CONFLICT"] if p["conflict"] else []))
+
+
+def judge(status, prs, asked, sess, note, open_prs):
+    """Who must act now: (group, [reasons]). The first match is the group; each PR gives its own reason."""
+    if note:
+        who = note.split(":")[0].strip().lower()
+        return ("you" if who == "you" else "person"), [note]
+    why = [("you" if w == "you" else "person", f"{w}: {q}") for w, q in asked]
+    if sess and sess[0]:
+        why.append(("work", "the live session"))
+    elif sess and sess[1] and status not in QA:
+        why.append(("you", "you: the session stopped with a question"))
+    for p in prs:
+        name = f"{SHORT.get(p['repo'], p['repo'])}#{p['n']}"
+        first = [n for n in after(p) if (p["repo"], int(n)) in open_prs]
+        if first:  # its rebase comes after that merge, so a conflict is no work now
+            why.append(("held", f"merge: {name} is after " + ", ".join("#" + n for n in first)))
+        elif p["checks"] in ("failure", "error") or p["conflict"]:
+            why.append(("work", f"work: {name} has " + ("a conflict" if p["conflict"] else "failed checks")))
+        elif p["threads"]:
+            why.append(("work", f"work: {name} has {p['threads']} open review thread" + "s" * (p["threads"] > 1)))
+        elif p["approved"] and not p["draft"]:
+            why.append(("you", f"you: merge {name}, it is approved"))
+        else:
+            why.append(("work", f"work: {name} is a draft") if p["draft"] else ("review", f"reviewer: {name}"))
+    if not why:
+        return ("qa" if status in QA else "new" if status in NEW else "work"), []
+    order = [g for g, _ in GROUPS]
+    why.sort(key=lambda x: order.index(x[0]))
+    return why[0][0], [w for _, w in why]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--out", default=f"{WORK}/WORK.md")
+    ap.add_argument("keys", nargs="*")
+    a = ap.parse_args()
+    a.out = os.path.abspath(a.out)
+    os.makedirs(CACHE, exist_ok=True)
+    lock = lock_file(f"{CACHE}/lock")  # noqa: F841 (it holds the lock)
+    failed, whole = [], not a.keys and a.out == os.path.abspath(f"{WORK}/WORK.md")
+    jira_at, jira = cached("jira", read_jira, a.offline, failed) if JIRA else ("", {})
+    prs_at, all_prs = cached("prs", read_prs, a.offline, failed)
+    if jira is None:
+        sys.exit("no Jira data in the cache: run it one time with Jira")
+    all_prs = all_prs or []
+    link = lambda path: os.path.relpath(path, os.path.dirname(a.out)).replace(os.sep, "/")
+    by_key, open_prs = collections.defaultdict(list), {(p["repo"], p["n"]) for p in all_prs}
+    for p in all_prs:
+        by_key[(re.match(KEY, p["title"]) or [""])[0]].append(p)
+    dirs = collections.defaultdict(list)
+    for pattern in (".ralph/*", ".fanout/*/.ralph/*", ".fanout/*/*/.ralph/*"):
+        for d in glob.glob(f"{WORK}/{pattern}"):
+            dirs[os.path.basename(d)].append(d)
+    if not JIRA:
+        jira = local_tickets(by_key, dirs)
+    rows = {}
+    for i, line in enumerate(text_of(f"{WORK}/.fanout/FANOUT.md").split("\n## Handoff\n")[0].splitlines(), 1):
+        if m := re.match(rf"\| ({KEY}) \| (?!. \||\d+ \|)(.+?) \|", line):
+            rows[m.group(1)] = (i, m.group(2))
+    groups, now = collections.defaultdict(list), {}
+    for key, t in jira.items():
+        if a.keys and key not in a.keys:
+            continue
+        note_path = f"{WORK}/notes/{key}.md"
+        note = text_of(note_path)
+        waits = re.search(r"^waits: (.+)$", note, re.M)
+        asked, ticket_file = questions(key)
+        prs, sess = by_key[key], session(dirs[key])
+        group, why = judge(t["status"], prs, asked, sess, waits and waits.group(1), open_prs)
+        now[key] = {"group": group, "title": t["title"], "prs": [p["url"] for p in prs]}
+        cut = lambda s, n: s if len(s) <= n else s[:n - 1].rstrip() + "…"
+        title = " ".join(t["title"].split())
+        out = [f"- **{key}** {cut(title, 78 - len(key))}".rstrip()]
+        plain = lambda s: s.replace("*", "").replace("`", "")
+        say = lambda name, s: out.extend(textwrap.wrap(f"{name:<8}{plain(s)}", 80, initial_indent="  ", subsequent_indent=" " * 10, break_long_words=False, break_on_hyphens=False))
+        for w in why:
+            say("waits", w)
+        if t["status"]:
+            say("jira", f"{t['status']}, {t['type']}, {t['priority']}")
+        for p in sorted(prs, key=lambda p: (p["repo"], p["n"])):
+            say("pr", f"{pr_words(p)}  {p['url']}")
+        if sess:
+            say("session", cut(sess[2], 150))
+        if key in rows:
+            say("last", f"{cut(rows[key][1], 150)}")
+        first = next((x for x in note.splitlines() if x.strip() and not re.match(r"#|waits:", x)), "")
+        if first:
+            say("note", cut(first, 220))
+        if note:
+            say("", link(note_path))
+        docs = [ticket_file, sess and sess[3], *[d for d in [f"{WORK}/docs/{key}"] if os.path.isdir(d)]]
+        for d in filter(None, docs):
+            say("open", link(d))
+        if key in rows:
+            say("open", link(f"{WORK}/.fanout/FANOUT.md") + f":{rows[key][0]}")
+        groups[group].append(out)
+    page = ["# Work now", "", "Made by workhub. Do not edit: write in notes/KEY.md. " + (f"Jira {jira_at}, " if JIRA else "") + f"GitHub {prs_at}."]
+    page += [f"**NOT READ: {', '.join(failed)}. The old values stay.**"] if failed else []
+    page += ["zo/zc: open or close a ticket. gf, gF: open a path. gx: open a link.", ""]
+    page += [" · ".join(f"{name} {len(groups[g])}" for g, name in GROUPS if groups[g]), ""] if groups else []
+    for g, name in GROUPS:
+        if groups[g]:
+            page += [f"## {name} ({len(groups[g])})", ""] + [x for out in groups[g] for x in out] + [""]
+    rest = [p for k in by_key if k not in jira for p in by_key[k]]
+    if rest and not a.keys:
+        page += [f"## Open PRs with no open ticket of yours ({len(rest)})", ""]
+        page += [x for p in rest for x in (f"- {p['title'][:78]}", f"  pr      {pr_words(p)}  {p['url']}")] + [""]
+    page.append("<!-- vim: set foldmethod=indent shiftwidth=2 foldlevel=0 foldminlines=0 readonly: -->")
+    write(a.out, "\n".join(page) + "\n")
+    if whole and not failed:
+        old = json.loads(text_of(f"{CACHE}/last.json") or "{}")
+        gone = [k for k in old if k not in now]
+        if gone:
+            with open(f"{WORK}/WORK.done.md", "a", encoding="utf-8") as f:
+                f.writelines(f"- {time.strftime('%Y-%m-%d')} **{k}** {old[k]['title']} {' '.join(old[k]['prs'])} notes/{k}.md\n" for k in gone)
+        for k in gone:
+            print(f"work | {k} | left the page")
+        for k, v in now.items():
+            if old and old.get(k, {}).get("group") != v["group"]:
+                print(f"work | {k} | {old.get(k, {}).get('group', 'new here')} -> {v['group']}")
+        write(f"{CACHE}/last.json", json.dumps(now))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

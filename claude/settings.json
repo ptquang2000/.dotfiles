@@ -1,0 +1,140 @@
+{
+  "respectGitignore": false,
+  "env": {
+    "CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "WebSearch",
+      "WebFetch",
+      "SendMessage",
+      "Bash(git status*)",
+      "PowerShell(git status*)",
+      "Bash(git diff*)",
+      "PowerShell(git diff*)",
+      "Bash(git log*)",
+      "PowerShell(git log*)",
+      "Bash(git fetch*)",
+      "PowerShell(git fetch*)",
+      "Bash(git worktree *)",
+      "PowerShell(git worktree *)",
+      "Bash(git branch*)",
+      "PowerShell(git branch*)",
+      "Bash(git merge-tree *)",
+      "PowerShell(git merge-tree *)",
+      "Bash(git range-diff *)",
+      "PowerShell(git range-diff *)",
+      "Bash(git rev-parse *)",
+      "PowerShell(git rev-parse *)",
+      "Bash(gh pr view *)",
+      "PowerShell(gh pr view *)",
+      "Bash(gh pr list *)",
+      "PowerShell(gh pr list *)",
+      "Bash(gh run list *)",
+      "PowerShell(gh run list *)",
+      "Bash(gh api repos/*/pulls/*/comments *)",
+      "PowerShell(gh api repos/*/pulls/*/comments *)",
+      "Bash(tmux *)",
+      "PowerShell(tmux *)",
+      "PowerShell(Start-Sleep *)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Select-String *)",
+      "PowerShell(Test-Path *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Get-Item *)",
+      "Bash(adb *)",
+      "Edit(~/.claude/**)",
+      "Bash(rig qemu *)",
+      "PowerShell(rig qemu *)",
+      "Bash(rig tart *)",
+      "Bash(wtbuild *)",
+      "PowerShell(wtbuild *)",
+      "Bash(fanout *)",
+      "PowerShell(fanout *)",
+      "Bash(ralph *)",
+      "PowerShell(ralph *)",
+      "Bash(sshsync *)",
+      "PowerShell(sshsync *)",
+      "Bash(rdesk *)",
+      "PowerShell(rdesk *)",
+      "PowerShell(rdesk.ps1 *)",
+      "Bash(mdev *)",
+      "Bash(vmclaim *)",
+      "PowerShell(vmclaim *)",
+      "Bash(vm-autologon *)",
+      "PowerShell(vm-autologon *)"
+    ],
+    "deny": [
+      "AskUserQuestion",
+      "PowerShell(git push --force *)",
+      "Bash(git push --force *)",
+      "PowerShell(git -C * push --force *)",
+      "Bash(git -C * push --force *)",
+      "ShareOnboardingGuide"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$HOME/.claude/statusline.sh\""
+  },
+  "enabledPlugins": {
+    "clangd-lsp@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": true,
+    "swift-lsp@claude-plugins-official": true
+  },
+  "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "promptSuggestionEnabled": false,
+  "autoMemoryEnabled": false,
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark",
+  "crossSessionInbound": "accept",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-I",
+              "-c",
+              "import os,runpy; runpy.run_path(os.path.expanduser('~/.claude/hooks/no-ask-stop.py'), run_name='__main__')"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "-I",
+              "-c",
+              "import os,runpy; runpy.run_path(os.path.expanduser('~/.claude/hooks/no-ask-stop.py'), run_name='__main__')"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
