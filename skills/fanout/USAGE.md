@@ -1,7 +1,7 @@
 # Usage: what the sessions spend against the plan limit
 
 The plan has two limits: a 5-hour window and a 7-day window. All sessions of the
-account draw from them. 
+account draw from them.
 
 ## Read it
 
@@ -47,11 +47,10 @@ limit ran out is about 100% of a week.
 
 ## Fewer calls
 
-- Each call sends the whole context again. At 190k of context, a call costs about $0.04
-  before it does work. The number of calls is the cost, more than the size of one result.
+- Each call sends the whole context again (at 190k, about $0.04). The number of calls is the
+  cost, more than the size of one result.
 - Read-only Bash commands (`sed`, `cat`, `grep`, `ls`), one after the other, are the
-  largest part that you can avoid. Most of them read one file or one range.
-- So read in few calls. Put the files and the ranges that you need now into one
+  largest part that you can avoid. Put the files and the ranges that you need now into one
   command: `sed -n 1,80p a.cpp; sed -n 200,260p b.cpp; grep -n X c.md`. Send
   independent tool calls (two Reads, a Read and a `git log`) in one message: one
   message is one call. Read the next range only when the first one tells you where.

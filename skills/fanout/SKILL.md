@@ -1,9 +1,8 @@
 ---
 name: fanout
 description: Fan out several tickets into parallel work — per ticket a git worktree and
-  a tmux/psmux window running its own Claude session (a ralph loop, with or without a
-  given prompt) — and manage those sessions; the user drives each session's task. Use
-  when asked to start tickets in parallel, to restart or close ticket sessions, to
+  a tmux/psmux window with its own Claude session (a ralph loop) — and manage those
+  sessions. Use when asked to start tickets in parallel, to restart or close ticket sessions, to
   answer a session's action request, to resume coordinating a fanout from a fresh
   session, or when a coordinator gets a new task.
 ---
@@ -30,7 +29,7 @@ needs the user's word (WRITES.md).
 | A new fanout | steps 1–4 below |
 | A ledger exists, or the user says "continue", "resume" or names earlier sessions | [SESSIONS.md](SESSIONS.md) § Resume. Skip steps 1–3 for each key the ledger has |
 | Answer a session, send a notice, an end report, type into a pane | [MESSAGES.md](MESSAGES.md) |
-| Restart, close, token check, window order, your own handoff, weekly cleanup | [SESSIONS.md](SESSIONS.md) |
+| Restart, close, token check, window order, a usage-limit stop, your own handoff, weekly cleanup | [SESSIONS.md](SESSIONS.md) |
 | Each write a session asks for (tickets, pull requests, shared objects, git, devices) | [WRITES.md](WRITES.md) § Gate every write |
 | A session's kind, model and Remote Control | [OPEN.md](OPEN.md) |
 | The usage limit: the used %, the projection to the reset, what spends it | [USAGE.md](USAGE.md) |
@@ -45,9 +44,12 @@ The commands are `fanout` (a `rig` tool; help: `fanout -h`): `worktree`,
 
 ## What the coordinator does
 
-The coordinator has no context of the sessions, so it never drives their tasks. The
-user talks to each session directly. The coordinator does five
-things:
+The task in a session belongs to the user and the session: the user talks to each session
+directly. The coordinator has no context of the tasks, so it never drives or summarizes one.
+It writes no brief beyond the start prompt. It does not ask for progress, collect results or
+decide a next step. If a session asks it a question about the task, it answers: "ask the user
+in your window". It never edits code, skills or docs, runs builds or VMs, or researches: its
+context must stay small for the handoff. It does these things:
 
 - **Credentials.** It keeps the secrets and the sign-ins. A session that needs one sends
   a NEED. The coordinator answers with the file's path, or does the step that uses it.
@@ -65,7 +67,7 @@ things:
 
 ## When to tell the user
 
-The coordinator has no context of the tasks, so it never summarizes one. It tells the user only when a session needs a person:
+The coordinator tells the user only when a session needs a person:
 
 - a `WAIT` or an end report with `waits on user:` that is not `none`;
 - a gate that needs the user's word (WRITES.md § Gate every write);
@@ -90,27 +92,20 @@ these in the ledger only.
 - Send one notice for each need. If several sessions need the user, send one line for
   each session in the same turn. Use `PushNotification` when it is available.
 - Do not repeat a notice while the same need stands. The session's `WAIT` file and its
-  last message hold the question: the session writes it so that the user can answer with
-  no other context (RALPH.md § Waiting for the user).
+  last message hold the question (RALPH.md § Waiting for the user).
 
 **The user answers in the session's window**, not in the coordinator chat. The session
 then does the step itself (WRITES.md § Who posts after the user's word). If the user
 answers in the coordinator chat, do what the answer says as before, and record it in the
 ledger as a `| user |` row.
 
-The task in a session belongs to the user and the session. The coordinator writes no
-brief beyond the start prompt. It does not ask for progress, collect results or decide
-a next step. If a session asks it a question about the task, it answers: "ask the user
-in your window". It never edits code, skills or docs, runs builds or VMs, or
-researches. Reason: its context must stay small for the handoff, and a task decision
-without the session's context is a guess.
-
 **A choice with a reasonable default is yours** (`~/.claude/CLAUDE.md` § Run to done).
-Pick the default, say it in one line to the user and in the ledger, and continue. A Stop hook can hold a turn that ends on a question to the user.  Ask the
-user only at a real gate: a write that needs their word (WRITES.md § Gate every write), a shared
-server, a person's click or device, a secret they keep, money. If the gate
-is a session's step, use the notice line: it points to the session, and the session
-holds the question.
+Pick the default, say it in one line to the user and in the ledger, and continue. A Stop hook can hold a turn that ends on a question to the user. Ask the
+user only at a real gate: a write that needs their word (WRITES.md § Gate every write), a
+shared server, a person's click or device, a secret they keep, money. If the gate is a
+session's step, use the notice line.
+
+## A new task from the user
 
 A new task that the user gives the coordinator goes to a session. Record it in the
 ledger as `R<n>`:
@@ -124,9 +119,10 @@ ledger as `R<n>`:
 
 ## 1. Pick the tickets
 
-Find the set from the user's words with a search in the ticket system (Jira: JQL). "My tickets" is `assignee = currentUser() AND
-statusCategory != Done`. Narrow it by what they named (a type, a label, a component, an epic). Fetch only
-`summary, status, issuetype, labels`.
+Find the set from the user's words with a search in the ticket system (Jira: JQL). "My
+tickets" is `assignee = currentUser() AND statusCategory != Done`. Narrow it by what they
+named (a type, a label, a component, an epic). Fetch only `summary, status, issuetype,
+labels`.
 
 Done when: you have a list of keys and can name the filter in one line. Show the list
 before step 2. If the words fit two filters with different sets, take the narrower set

@@ -35,9 +35,9 @@ Pick the kind by what the prompt asks; a prompt with two kinds takes the heavier
 High effort on a coordinator, `code` or `ralph` session only when the user asks for it
 on that session.
 
-**Fewer, longer sessions.** A new session costs tokens before it does any work, and it reads its skills again. Before you start one, check that no live session has
-the same ticket or area (SKILL.md § When to tell the user), and give a short review to your own
-subagent.
+**Fewer, longer sessions.** A new session costs tokens before it does any work, and it reads
+its skills again. Before you start one, check that no live session has the same ticket or
+area (SKILL.md § A new task from the user), and give a short review to your own subagent.
 
 ## Remote Control
 

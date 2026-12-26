@@ -1,8 +1,7 @@
 # Managing the fanned-out sessions
 
-The coordinator starts, restarts and closes the ticket sessions, watches their token
-use, keeps the credentials and does their token actions (SKILL.md § What the
-coordinator does). Messages to a session: [MESSAGES.md](MESSAGES.md).
+For the coordinator (SKILL.md § What the coordinator does). Messages to a session:
+[MESSAGES.md](MESSAGES.md). A write that a session asks for: [WRITES.md](WRITES.md) first.
 
 ## Ledger
 
@@ -59,9 +58,8 @@ Done: <what the coordinator did, and the answer it sent>
 
 To take over from a coordinator that is gone or full:
 
-1. Read the ledger, `## Handoff` first. Remote rows: reconcile them as the
-   local rules say. If there is no ledger, make one
-   from `git worktree list` (keys under `~/work/.fanout/<clone folder>/`), `ListAgents`
+1. Read the ledger, `## Handoff` first. Remote rows: reconcile them as the local rules
+   say. If there is no ledger, make one from `git worktree list` (keys under `~/work/.fanout/<clone folder>/`), `ListAgents`
    and each worktree's `.spec/KEY/` (no `PROMPT.md` → `Kind` is `ralph`, else `code`).
    Say that the reply history is lost.
 2. **Reconcile** with `ListAgents`: each `live` key must be a live session. Update
@@ -106,8 +104,7 @@ for the coordinator**, unless the ledger's `Token threshold:` line says other va
 Reason: the default auto-compact window is 400K, so compaction starts near 367k (the
 status line prints `· compact 367k`). A handoff must come before that, else the summary
 replaces it. The ticket threshold is lower, because each call sends the whole context
-again. If the window
-changes (`autoCompactWindow`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`), the hook's defaults
+again. If the window changes (`autoCompactWindow`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`), the hook's defaults
 move with it (167k and 87k under the point), and it caps a ledger figure at 20k under the
 point. The coordinator hands over earlier: its context holds the replies of all
 sessions, and its handoff is cheap.
@@ -124,9 +121,9 @@ sessions, and its handoff is cheap.
 A hook applies these figures, if the machine has one (local rules: which hook). It runs
 after each tool call (PostToolUse). It gives a session at or over its
 threshold the handoff note mid-turn, and again after each 20k more; it never blocks
-there. It tells a subagent at 120k to return its report. At a stop it
-applies both thresholds from the transcript's usage and the `Token threshold:` line. It holds each stop one time (`stop_hook_active` lets the
-next one through):
+there. It tells a subagent at 120k to return its report. At a stop it applies both
+thresholds from the transcript's usage and the `Token threshold:` line. It holds each stop
+one time (`stop_hook_active` lets the next one through):
 
 - A coordinator (named `fanout-*`, or on the `Coordinator:` line) over its threshold
   cannot end a turn until `## Handoff` says `Delegated by <its name>` or the
@@ -204,12 +201,13 @@ still there.
 2. `ListAgents`: the key is gone, and every other `live` session, yours too, is still
    there. If one is missing, the close took it down too: reopen it as § Restart step 3
    does, and tell the user.
-3. Renumber (§ Window order). Set the row's
-   `State` to `closed <date>`, and its window and pane to `—`.
+3. Renumber (§ Window order). Set the row's `State` to `closed <date>`, and its window and
+   pane to `—`.
 
 ## Weekly cleanup
 
-[CLEANUP.md](CLEANUP.md): when the Stop hook says that the weekly limit reset, or for `fanout cleanup KEY`.
+Read [CLEANUP.md](CLEANUP.md) when the Stop hook says that the weekly limit reset, or for
+`fanout cleanup KEY`.
 
 ## Window order
 
@@ -237,16 +235,15 @@ it is one tool call. Anything longer becomes the handoff's next step.
    and settled requests to `FANOUT-archive.md`. It keeps the three newest requests and
    each line a hook reads.
 2. **Successor.** `<n+1>` is the number on the ledger's `Coordinator number:` line plus
-   one (`fanout-1` after a weekly cleanup). Write `<n+1>` on that line. Fetch the main clone (SKILL.md step 3). Write its prompt to
-   `~/work/.fanout/fanout-<n+1>.prompt.txt`: `Resume the ticket fanout from
-   ~/work/.fanout/FANOUT.md.` and what else the handoff must say. Then:
+   one (`fanout-1` after a weekly cleanup). Write `<n+1>` on that line. Fetch the main
+   clone (SKILL.md step 3). Write its prompt to `~/work/.fanout/fanout-<n+1>.prompt.txt`:
+   `Resume the ticket fanout from ~/work/.fanout/FANOUT.md.` and what else the handoff must say. Then:
    `fanout open --kind coordinator S fanout-<n+1> <main clone root> "claude -n 'fanout-<n+1>' --remote-control 'fanout-<n+1>'" --prompt-file ~/work/.fanout/fanout-<n+1>.prompt.txt`
    Done when its lines, or `capture-pane` about 20 s later, show it loading this skill,
    with Remote Control checked (OPEN.md § Remote Control). It writes its own window and
    pane into the ledger on resume.
 3. **Name.** Write the successor's name on the ledger's `Coordinator:` line. Each session
    reads that line when it sends (RALPH.md § End report), so send no notice of the change.
-   
 4. **Retire.** Tell the user in one line the successor's name and window, and that the
    successor closes this window when it resumes. After this, take no work: answer each
    message with one line that names `fanout-<n+1>`.
@@ -255,8 +252,3 @@ Done when the successor works, the `Coordinator:` line names it, and the user ha
 line. The user can also start the successor by hand with the same `claude` command,
 in a terminal at the main clone root. A successor with another name or no Remote
 Control sets both on resume (§ Resume step 3).
-
-## Gate every write
-
-[WRITES.md](WRITES.md): who does each write, and
-which ones need the user's word. Read it before a write that a session asks for.

@@ -12,7 +12,7 @@ like success. Measured, not documented; `tmux -V` names the version
 | `move-window -d -s S:W -t S:W2` | works (3.4.0; 3.3.8 ignored `-s`); `-d` leaves the active window alone |
 | `move-window -r -t S` | closes index gaps but keeps the order (3.4.0; a no-op in 3.3.8); `fanout order` sets the fanout's order |
 | `-t S:%ID` | fails: `can't find window` (3.4.0) |
-| `send-keys -t T '<text>' Enter` | now and then leaves the text unsubmitted in the pane ; a lone `send-keys -t T Enter` submits it |
+| `send-keys -t T '<text>' Enter` | now and then leaves the text unsubmitted in the pane; a lone `send-keys -t T Enter` submits it |
 | any argument starting with `/` (`/exit`), from Git Bash | rewritten into a Windows path before psmux sees it, unless `MSYS_NO_PATHCONV=1` |
 | `swap-window -d` | moves the active-window mark anyway |
 | `@ID` window ids | `display -p -t %P '#{window_id}'` disagrees with `list-windows`, and `select-window -t @ID` does nothing |

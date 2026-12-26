@@ -54,13 +54,7 @@ its user must approve it in that window. Send the user the notice line for that 
 
 Each session sends one report before it writes `DONE` or `WAIT`, hands off, or exits
 (RALPH.md § End report). It reads your name from the ledger's `Coordinator:` line, so
-keep that line current. A host's session writes it to its outbox.
-
-    KEY | DONE|WAIT|HANDED-OFF|STOPPED | <result, one line> | notes: <path> | waits on user: <what, or none>
-
-The local rules can ask for more parts in this line, and for gates before a `DONE`.
-
-When one comes:
+keep that line current. A host's session writes it to its outbox. When one comes:
 
 1. Add it to the ledger's Requests as it is, under a new `R<n>` (`<date> — KEY end
    report`).
@@ -79,8 +73,8 @@ else mark it `live, STOPPED <date>`.
 
 ## Ralph sessions
 
-A `ralph` session works until `.spec/KEY/DONE` exists: its Stop hook sends it into the
-next pass each time it stops, so it is almost never `idle`.
+A `ralph` session goes from pass to pass until `.spec/KEY/DONE` exists, so it is almost never
+`idle`.
 
 - **Read before you ask.** Its state is on disk: `.spec/KEY/PROGRESS.md` (one entry per
   pass, `Needs human` questions included), `PROMPT.md`, and `IDEA.md` when done (an old
@@ -94,7 +88,6 @@ next pass each time it stops, so it is almost never `idle`.
   still there, use `fanout start --kind K S %PANE` with the same line (type `/exit` first if
   Claude is still in it). The finished run moves to `.spec/KEY/archive/<n>/`, and the
   new run starts from its `IDEA.md`.
-- A ticket or GitHub write that it wants goes through WRITES.md § Gate every write.
 
 ## Typing into a pane
 
