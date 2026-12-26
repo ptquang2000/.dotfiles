@@ -284,7 +284,6 @@ link_configs() {
     link "$DOTS/nvim-init"        "$CONFIG/nvim"
     link "$DOTS/zsh"              "$CONFIG/zsh"
     link "$DOTS/tmux"             "$CONFIG/tmux"
-    link "$DOTS/tmux-sessionizer" "$CONFIG/tmux-sessionizer"
     link "$DOTS/opencode"  "$CONFIG/opencode"
     "$DOTS/skills/link.sh"
     "$DOTS/claude/link.sh"
