@@ -3,6 +3,7 @@ fcitx5/conf
 .claude
 mpv/cache
 opencode/service.json
+sioyek/last_document_path.txt
 
 # zsh state
 zsh/.zsh_history
