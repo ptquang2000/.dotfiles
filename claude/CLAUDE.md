@@ -7,6 +7,11 @@
   say the choice in one line, and continue.
 - Ask me before you delete remote data, spend money, or change something that other people use.
 
+## Tests
+
+For new code, get the design to work first, then write its tests in the same change → `handmade`
+TESTS.md. For a known bug, write the red test first. Use a `tdd` skill only when I ask for it.
+
 ## Tokens
 
 Each call sends the whole context again: at 190k, about $0.04 before it does work. Put all

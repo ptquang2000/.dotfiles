@@ -1,6 +1,6 @@
 ---
 name: handmade
-description: Write new code handmade — usage code first, make the next step work directly, then compress what repeats. Use before writing a ticket's fix or feature, fresh or resumed from a handoff, unless you can already name its pieces and how they talk; when refactoring code across platforms; or when about to design a layer, interface or abstraction before the code that needs it exists.
+description: Write new code handmade — usage code first, make the next step work directly, then compress what repeats, then test the stable shape. Use before writing a ticket's fix or feature, fresh or resumed from a handoff, unless you can already name its pieces and how they talk; when refactoring code across platforms; or when about to design a layer, interface or abstraction before the code that needs it exists.
 ---
 
 # Handmade
@@ -11,7 +11,7 @@ the code *semantically* smaller, with no meaning written twice.
 
 - The repository's `CLAUDE.md`, `AGENTS.md` and conventions win over this skill.
 - If you can name the pieces and how they talk, from experience, start from that structure. Then
-  do only step 3.
+  do only steps 3 and 5.
 - A refactor runs the same loop. Its next step is one meaning that moves to its right place. Each
   loop ends in a small commit, and the commits are the plan.
 
@@ -57,6 +57,13 @@ If the next step needs a different shape, change the shape now, while the code i
 to step 1 with the new next step.
 
 Done when: the destination is reached, and each loop ended with an observed step.
+
+## 5. Test
+
+The shape is stable now: write the tests that hold it → [TESTS.md](TESTS.md). A known bug is the
+exception: its red test comes before the fix.
+
+Done when: the criterion at the end of TESTS.md holds.
 
 ## Pressure test
 

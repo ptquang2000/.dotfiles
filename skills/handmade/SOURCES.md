@@ -55,6 +55,25 @@ and 2026-12-03.
 - **Performance matters** — [Performance Excuses Debunked](https://www.computerenhance.com/p/performance-excuses-debunked):
   it is "more about learning to read things like assembly language", not about writing it.
 
+## Tests (TESTS.md)
+
+Read 2026-12-22. The quotes of videos come from automatic captions.
+
+- **Tests after the shape** — Casey Muratori, [The Standup #6, clip](https://www.youtube.com/watch?v=NyiMOmCqu00)
+  (0:43 to 3:31): "I think testing is very good", but thinking in tests first gives a bad design.
+  He tests the parts "whose bugs will be either very hard to find or really catastrophic".
+- **A test for a hard bug** — [the full episode](https://www.youtube.com/watch?v=kJWsFWY25GA)
+  (30:41): after a bug that takes a day, he adds the test that would have caught it. That the test
+  comes before the fix is our rule, not his.
+- **Drive the real code** — [Walk Monster](https://caseymuratori.com/blog_0005): "the most
+  important thing to do is actually test the system".
+- **Tests have a cost** — Jonathan Blow, [on unit testing and TDD](https://www.youtube.com/watch?v=21JlBOxgGwY)
+  (2:03 to 4:34): bugs occur "where things come together", and tests are code that makes change
+  harder.
+- **Pure core, real input** — Mitchell Hashimoto, [Can we test it? Yes, we can!](https://www.youtube.com/watch?v=MqC3tudPH6w)
+  (13:47 to 18:54): isolate side effects; made-up input is "garbage in, garbage out".
+- **Fail each call** — Mitchell Hashimoto, [Tripwire](https://mitchellh.com/writing/tripwire).
+
 ## Style (STYLE.md)
 
 - **Group by operation** — ["Clean" Code, Horrible Performance](https://www.computerenhance.com/p/clean-code-horrible-performance):
