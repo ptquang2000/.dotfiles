@@ -7,6 +7,14 @@
   say the choice in one line, and continue.
 - Ask me before you delete remote data, spend money, or change something that other people use.
 
+## Git: stage only your own files
+
+- Stage by path only the files that you changed for this task: `git add <file> …`. A folder,
+  `git add -A`, `git add .` and `git commit -a` also take the files of other people and sessions.
+- Before each commit, read `git diff --cached --stat`. If a file is not yours, take it out with
+  `git restore --staged <file>`, and leave its content as it is.
+- If a file has your changes and other changes, stage only your hunks.
+
 ## Tokens
 
 Each call sends the whole context again: at 190k, about $0.04 before it does work. Put all
