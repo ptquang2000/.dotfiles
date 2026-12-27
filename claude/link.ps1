@@ -10,6 +10,9 @@
   and needs jq (packages\scoop.json has it). Its hooks run python3: scoop has only
   python, so make a shim (scoop shim add python3 python.exe).
 
+  ~\.claude\hooks comes from the rig repo (its hooks\): with no rig, settings.json
+  skips those hooks.
+
   A symbolic link to a file needs Developer Mode or administrator rights. With
   neither, this prints a warning and makes no link. A dead link is replaced. A
   real file, or a link to a file that exists elsewhere, is left alone.
@@ -18,7 +21,7 @@ param([string]$Dest = (Join-Path $HOME '.claude'))
 
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-foreach ($name in 'CLAUDE.md', 'settings.json', 'hooks', 'statusline.sh', 'statusline.ps1', 'stops.py') {
+foreach ($name in 'CLAUDE.md', 'settings.json', 'statusline.sh', 'statusline.ps1', 'stops.py') {
     $src = Join-Path $PSScriptRoot $name
     $to = Join-Path $Dest $name
     $item = Get-Item -LiteralPath $to -Force -ErrorAction SilentlyContinue

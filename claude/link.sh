@@ -7,6 +7,7 @@
 # A dead link is replaced. A real file, or a link to a file that exists elsewhere,
 # is left alone with a warning: the setup of a workplace can own it, and its
 # settings.json can hold guards that this one does not have. Run again at any time: it changes nothing when every link is right.
+# ~/.claude/hooks comes from the rig repo (its hooks/): with no rig, settings.json skips those hooks.
 # The settings of a workplace do not go here: make them the managed settings of the
 # machine. Claude reads those in every folder and joins them with this file.
 set -euo pipefail
@@ -14,7 +15,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 dest="${1:-$HOME/.claude}"
 (( $# )) && shift
-(( $# )) || set -- CLAUDE.md settings.json hooks statusline.sh statusline.ps1 stops.py
+(( $# )) || set -- CLAUDE.md settings.json statusline.sh statusline.ps1 stops.py
 
 mkdir -p "$dest"
 for name in "$@"; do

@@ -113,7 +113,7 @@
             "args": [
               "-I",
               "-c",
-              "import os,runpy; runpy.run_path(os.path.expanduser('~/.claude/hooks/no-ask-stop.py'), run_name='__main__')"
+              "import os,runpy; p=os.path.expanduser('~/.claude/hooks/no-ask-stop.py'); os.path.exists(p) and runpy.run_path(p, run_name='__main__')"
             ],
             "timeout": 10
           }
@@ -129,7 +129,7 @@
             "args": [
               "-I",
               "-c",
-              "import os,runpy; runpy.run_path(os.path.expanduser('~/.claude/hooks/no-ask-stop.py'), run_name='__main__')"
+              "import os,runpy; p=os.path.expanduser('~/.claude/hooks/no-ask-stop.py'); os.path.exists(p) and runpy.run_path(p, run_name='__main__')"
             ],
             "timeout": 10
           }

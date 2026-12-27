@@ -1,23 +1,24 @@
 <#
 .SYNOPSIS
-  link.ps1 -- link each skill folder beside this script into the skill folders
-  the agent tools read. The Windows twin of link.sh.
+  link.ps1 -- link each skill folder beside this script (or in -From) into the
+  skill folders the agent tools read. The Windows twin of link.sh.
 
     ~\.claude\skills\<name>   Claude Code (opencode reads it too)
     ~\.agents\skills\<name>   Codex (opencode reads it too)
 
     .\link.ps1                link into both
     .\link.ps1 DIR...         link into DIR... only
+    .\link.ps1 -From SRC      link the skills of another repo
 
   A link is a junction: it needs no administrator rights or Developer Mode. A
   junction of the same name that points elsewhere is replaced. A real folder of
   the same name is left alone with a warning. A dead junction into this folder
   (a skill that was removed) is deleted.
 #>
-param([string[]]$Dest)
+param([string[]]$Dest, [string]$From = $PSScriptRoot)
 
 $ErrorActionPreference = 'Stop'
-$here = (Resolve-Path -LiteralPath $PSScriptRoot).ProviderPath.TrimEnd('\')
+$here = (Resolve-Path -LiteralPath $From).ProviderPath.TrimEnd('\')
 if (-not $Dest) {
     $Dest = @((Join-Path $HOME '.claude\skills'), (Join-Path $HOME '.agents\skills'))
 }
