@@ -243,7 +243,7 @@ def read_ledger(text):
             state = cells.index('State')  # | Key | Host | Window | ... | State |
         elif len(cells) > state and cells[state].lower().startswith('live'):
             # The Key cell may carry the session's SendMessage ref: `ABC-1 [44d716]`.
-            led['live'].add(re.sub(r'\s*\[[0-9a-f]+\]$', '', cells[0]))
+            led['live'].add(cells[0].split()[0] if cells[0].split() else '')  # `KEY [ref]`, `KEY (r1)`
     return led
 
 
