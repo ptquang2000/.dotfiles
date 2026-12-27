@@ -6,9 +6,8 @@ findings, shows them in its own window, and posts what the user picks there.
 - **Session**: `PR-<n>-review`, kind `code`, in the detached worktree
   `<hub>/.fanout/<clone folder>/PR-<n>-review` (`<wt>`). Ledger key: `PR-<n>-review (r<r>)`.
 - **Round folder**: `<wt>/.spec/PR-<n>-review/round-<r>/`, with `brief.md`, `review.md`,
-  `review.json` and `replies.md`. Rounds start at 1. An earlier round can be in one of two other
-  places: `<hub>/.fanout/archives/PR-<n>-review/`, or `.spec/PR-<n>-review/` of the main clone (a
-  round from before 2026-12-27).
+  `review.json` and `replies.md`. Rounds start at 1. After the cleanup, the
+  earlier rounds are in `<hub>/.fanout/archives/PR-<n>-review/spec/`.
 
 ## Gates
 

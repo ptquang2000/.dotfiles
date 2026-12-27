@@ -21,8 +21,7 @@ production already? Did an earlier ticket want it?
 
 ## The notes
 
-`.spec/<NAME>/` has everything of the run: the files below, the evidence, the drafts. A run from
-before 2026-12-26 has these files in `.ralph/<NAME>/`: use them there.
+`.spec/<NAME>/` has everything of the run: the files below, the evidence, the drafts.
 
 | File | What |
 |---|---|

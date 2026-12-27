@@ -33,8 +33,7 @@ in `rig.conf`). Put the real path in a command. It is the same on each machine o
 | `<hub>/.fanout/archives/KEY/` | the notes of a session after the cleanup |
 | `<hub>/WORK.md` | the page of the tickets in work. The script `workhub` makes it, and nobody edits it |
 
-Write no file of a session to another place. A run from before 2026-12-26 can have its run files in
-`.ralph/KEY/`: read them there.
+Write no file of a session to another place.
 
 ## Pick the task
 
