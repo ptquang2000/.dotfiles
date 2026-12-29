@@ -37,7 +37,7 @@ Write one when any of these is true:
 
 ### What does _not_ qualify
 
-- Material that was merely covered. Coverage is not learning. Wait for evidence.
+- Material that was merely covered. Coverage is not learning. Wait for evidence. A lesson the user reports finished is coverage; evidence is an answer or a show-back you saw.
 - Anything already captured tersely in [[GLOSSARY.md]] as a term definition. Don't duplicate.
 - Session-by-session activity logs. Learning records are not a journal: they are decision-grade insights.
 

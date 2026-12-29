@@ -59,6 +59,20 @@ Each lesson should recommend a primary source for the user to read or watch. Thi
 
 Each lesson should contain a reminder to ask followup questions to the agent. The agent is their teacher, and can assist with anything that's unclear.
 
+A question about what a word or a line in a lesson means is a defect in that lesson: answer it, then fix the wording in the lesson.
+
+## Dialogue
+
+A **dialogue** is the second unit of teaching: the user asks one small question at a time and you answer each in a few lines with one worked case. Switch to dialogue when the user reports a lesson done and the idea is still unclear to them. Another lesson on the same idea repeats the miss; a dialogue lets the user steer to the piece they lack.
+
+In a dialogue:
+
+- Answer the question asked, at the size it was asked. Lead with the worked case.
+- When the user writes a statement or formula of their own, that is a **show-back**: give a verdict on every line, with the correct value substituted where theirs differs.
+- Follow the user to the mechanism underneath the topic when they ask for it, even when `MISSION.md` lists it as out of scope. See the out-of-scope rule in [MISSION-FORMAT.md](./MISSION-FORMAT.md).
+
+A dialogue is done when the user says the idea is clear and has shown back the core of it. Then fold what landed into the lesson it belongs to, and write the learning record from the show-backs.
+
 ## Assets
 
 Lessons are built from reusable **components**, stored in `./assets/`: stylesheets, quiz widgets, simulators, diagram helpers, and anything else a second lesson could reuse.
@@ -103,6 +117,7 @@ For skill acquisition, difficulty is the tool. Effortful retrieval is what build
 
 - Interactive lessons, using quizzes and light in-browser tasks
 - Lessons which guide the user through a list of real-world steps to take (for instance, yoga poses)
+- Show-backs: the user states the idea in their own words or formula, and you check it line by line. A show-back is the strongest evidence of the three, because you see the answer; a quiz box the user filled in alone shows you nothing.
 
 Each of these should be based on a **feedback loop**, where the user receives feedback on their performance. This feedback loop should be as tight as possible, giving feedback immediately - and ideally automatically.
 
