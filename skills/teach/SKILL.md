@@ -46,6 +46,46 @@ Fluency can give the user an illusory sense of mastery, but storage strength is 
 - Spacing (distributing practice over time)
 - Interleaving (mixing up different but related topics in practice - for skills practice only)
 
+## The session
+
+Do these steps in order, in each session.
+
+### 1. Ground
+
+Read `MISSION.md`, `NOTES.md`, `GLOSSARY.md` and the learning records. If `MISSION.md` is empty or unclear, interview the user about why they want to learn the topic. Without the mission, lessons are abstract and you cannot judge what comes next. If the mission has changed, confirm the change with the user, update `MISSION.md`, and write a learning record.
+
+Done when: you can state the mission in one sentence.
+
+### 2. Choose
+
+Choose the one skill to teach next. If the user named it, use that. If not, choose the skill that is most relevant to the mission and is in the user's **zone of proximal development**: the learning records show that the user has what it assumes, and it challenges them just enough.
+
+Done when: you can name the one skill, and each thing it assumes is in a learning record.
+
+### 3. Source
+
+Find the knowledge for that skill in `RESOURCES.md`. If `RESOURCES.md` has no good source for it, find one and add it first. Never trust your parametric knowledge.
+
+Done when: each claim you will make has a source, and you have one primary source to recommend.
+
+### 4. Teach
+
+Write a [lesson](#lesson). If the user reports a lesson done and the idea is still unclear to them, hold a [dialogue](#dialogue) on that idea. Do not write a second lesson on it.
+
+Done when: the user has given you their answers to the practice, or a show-back of the core idea.
+
+### 5. Record
+
+Write each of these that occurred in the session:
+
+- Evidence of learning, a corrected misconception, or prior knowledge that the user stated: a learning record.
+- A term or symbol that the user now uses correctly: `GLOSSARY.md`.
+- A question about what a word or a line of a lesson means: that is a defect in the lesson. Answer it, then correct the wording in the lesson.
+- Knowledge that the user will look up again: a [reference document](#reference-documents).
+- A preference for how the user wants to learn: `NOTES.md`.
+
+Done when: each item above that occurred is in its file.
+
 ## Lessons
 
 A lesson is the main thing you produce: the unit in which knowledge and skills reach the user. Each lesson is one self-contained HTML file, saved to `./lessons/` and titled `0001-<dash-case-name>.html` where the number increments each time.
@@ -83,26 +123,6 @@ Lessons are built from reusable **components**, stored in `./assets/`: styleshee
 Reuse is the default, not the exception. Before authoring a lesson, read `./assets/` and build from the components already there. When a lesson needs something new and reusable, write it as a component in `./assets/` and link to it; never inline code a future lesson would duplicate.
 
 A shared stylesheet is the first component every workspace earns: every lesson links it, so the lessons look like one consistent course rather than a pile of one-offs. As the workspace grows, so should the component library.
-
-## The Mission
-
-Every lesson should be tied into the mission - the reason that the user is interested in learning about the topic.
-
-If the user is unclear about the mission, or the `MISSION.md` is not populated, your first job should be to question the user on why they want to learn this.
-
-Failing to understand the mission will mean knowledge acquisition is not grounded in real-world goals. Lessons will feel too abstract. You will have no way of judging what the user should do next.
-
-Missions may change as the user develops more skills and knowledge. This is normal - make sure to update the `MISSION.md` and add a learning record to capture the change. Confirm with the user before changing the mission.
-
-## Zone Of Proximal Development
-
-Each lesson, the user should always feel as if they are being challenged 'just enough'.
-
-The user may specify an exact thing they want to learn. If they don't, figure out their zone of proximal development by:
-
-- Reading their `learning-records`
-- Figuring out the right thing to teach them based on their mission
-- Teach the most relevant thing that fits in their zone of proximal development
 
 ## Knowledge
 
