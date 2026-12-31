@@ -245,6 +245,40 @@ if (Test-InDotfilesRepo -Path $ScriptRoot) {
     return
 }
 
+# Developer Mode (registry\developer-mode.reg) lets the link scripts below make
+# symbolic links to files with no administrator rights. Import it first.
+Write-Section "Import registry settings"
+$RegistryDir = Join-Path $ScriptRoot 'registry'
+$RegistryFiles = @(Get-ChildItem -LiteralPath $RegistryDir -Filter '*.reg' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+if ($RegistryFiles.Count -eq 0) {
+    throw "No .reg files found in: $RegistryDir"
+}
+$IsAdmin = Test-IsAdmin
+$ElevatedFiles = @()
+foreach ($file in $RegistryFiles) {
+    $needsAdmin = (Get-Content -LiteralPath $file.FullName -Raw) -match '(?im)^\[-?HKEY_LOCAL_MACHINE\\'
+    if ($needsAdmin -and -not $IsAdmin) {
+        $ElevatedFiles += $file
+        continue
+    }
+    & reg.exe import $file.FullName | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to import $($file.FullName) (exit code $LASTEXITCODE)."
+    }
+    Write-Host "Imported registry file: $($file.Name)"
+}
+if ($ElevatedFiles.Count -gt 0) {
+    # One elevated cmd imports all of these files, so there is one UAC prompt.
+    $names = $ElevatedFiles.Name -join ', '
+    Write-Host "Requesting elevation to import: $names"
+    $chain = ($ElevatedFiles | ForEach-Object { "reg.exe import `"$($_.FullName)`"" }) -join ' && '
+    $p = Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"$chain`"" -Verb RunAs -Wait -PassThru -WindowStyle Hidden
+    if ($p.ExitCode -ne 0) {
+        throw "Failed to import one of: $names (exit code $($p.ExitCode))."
+    }
+    Write-Host "Imported registry files: $names"
+}
+
 Write-Section "Link dotfiles"
 $documents = [Environment]::GetFolderPath('MyDocuments')
 $scoop_persist = Join-Path $env:USERPROFILE 'scoop\persist'
@@ -343,29 +377,6 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         if ($LASTEXITCODE -ne 0) { throw "gh auth setup-git failed with exit code $LASTEXITCODE." }
         Write-Host "Configured git to authenticate github.com via the GitHub CLI."
     }
-}
-
-Write-Section "Import registry settings"
-$RegistryDir = Join-Path $ScriptRoot 'registry'
-$RegistryFiles = @(Get-ChildItem -LiteralPath $RegistryDir -Filter '*.reg' -File -ErrorAction SilentlyContinue | Sort-Object Name)
-if ($RegistryFiles.Count -eq 0) {
-    throw "No .reg files found in: $RegistryDir"
-}
-$IsAdmin = Test-IsAdmin
-foreach ($file in $RegistryFiles) {
-    $needsAdmin = (Get-Content -LiteralPath $file.FullName -Raw) -match '(?im)^\[-?HKEY_LOCAL_MACHINE\\'
-    if ($needsAdmin -and -not $IsAdmin) {
-        Write-Host "Requesting elevation to import $($file.Name)..."
-        $p = Start-Process -FilePath 'reg.exe' -ArgumentList 'import', "`"$($file.FullName)`"" -Verb RunAs -Wait -PassThru
-        $regExit = $p.ExitCode
-    } else {
-        & reg.exe import $file.FullName | Out-Null
-        $regExit = $LASTEXITCODE
-    }
-    if ($regExit -ne 0) {
-        throw "Failed to import $($file.FullName) (exit code $regExit)."
-    }
-    Write-Host "Imported registry file: $($file.Name)"
 }
 
 Write-Host ""
