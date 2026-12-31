@@ -37,7 +37,7 @@ bootstrap() {
         fi
     else
         log "Cloning $REPO_URL -> $DOTFILES_DIR"
-        git clone --recurse-submodules "$REPO_URL" "$DOTFILES_DIR"
+        git clone "$REPO_URL" "$DOTFILES_DIR"
     fi
 
     log "Re-running $name from $DOTFILES_DIR"
@@ -265,12 +265,6 @@ setup_git_gh() {
     ok "Configured git to authenticate github.com via the GitHub CLI."
 }
 
-sync_submodules() {
-    [[ -f "$DOTS/.gitmodules" && -d "$DOTS/.git" ]] || return 0
-    log "Updating git submodules (recursive)"
-    git -C "$DOTS" submodule update --init --recursive
-}
-
 link_configs() {
     log "Linking configs"
 
@@ -281,7 +275,7 @@ link_configs() {
     link "$DOTS/ghostty"          "$CONFIG/ghostty"
     link "$DOTS/mpv"              "$CONFIG/mpv"
     link "$DOTS/sioyek"           "$CONFIG/sioyek"
-    link "$DOTS/nvim-init"        "$CONFIG/nvim"
+    link "$DOTS/nvim"             "$CONFIG/nvim"
     link "$DOTS/zsh"              "$CONFIG/zsh"
     link "$DOTS/tmux"             "$CONFIG/tmux"
     "$DOTS/opencode/link.sh"
@@ -357,7 +351,6 @@ main() {
     require_sudo
     log "Repo: $DOTS"
 
-    sync_submodules
     install_arch_pacman
     bootstrap_yay
     install_arch_aur

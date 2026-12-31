@@ -122,19 +122,6 @@ function Test-InDotfilesRepo {
     return $true
 }
 
-function Sync-Submodules {
-    param([Parameter(Mandatory)][string]$RepoRoot)
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot '.gitmodules'))) { return }
-    Write-Host "Updating git submodules (recursive)..."
-    Push-Location $RepoRoot
-    try {
-        & git submodule update --init --recursive
-        if ($LASTEXITCODE -ne 0) { throw "git submodule update failed with exit code $LASTEXITCODE." }
-    } finally {
-        Pop-Location
-    }
-}
-
 function Get-PackageList {
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) { return @() }
@@ -222,17 +209,15 @@ $DotfilesTarget = Join-Path $env:USERPROFILE '.dotfiles'
 
 if (Test-InDotfilesRepo -Path $ScriptRoot) {
     Write-Host "Running from inside the dotfiles repo: $ScriptRoot"
-    Sync-Submodules -RepoRoot $ScriptRoot
 } else {
     if ((Test-Path -LiteralPath (Join-Path $DotfilesTarget '.git')) -or (Test-InDotfilesRepo -Path $DotfilesTarget)) {
         Write-Host "Existing dotfiles clone found at: $DotfilesTarget (skipping clone)"
-        Sync-Submodules -RepoRoot $DotfilesTarget
     } else {
         if (Test-Path -LiteralPath $DotfilesTarget) {
             throw "Target path exists but is not a dotfiles clone: $DotfilesTarget"
         }
         Write-Host "Cloning $RepoUrl -> $DotfilesTarget"
-        & git clone --recurse-submodules $RepoUrl $DotfilesTarget
+        & git clone $RepoUrl $DotfilesTarget
         if ($LASTEXITCODE -ne 0) { throw "git clone failed with exit code $LASTEXITCODE." }
     }
 
@@ -283,7 +268,7 @@ Write-Section "Link dotfiles"
 $documents = [Environment]::GetFolderPath('MyDocuments')
 $scoop_persist = Join-Path $env:USERPROFILE 'scoop\persist'
 $junctions = @(
-    @{ Source = Join-Path $ScriptRoot 'nvim-init';  Target = Join-Path $env:LOCALAPPDATA 'nvim'	}
+    @{ Source = Join-Path $ScriptRoot 'nvim';       Target = Join-Path $env:LOCALAPPDATA 'nvim'	}
     @{ Source = Join-Path $ScriptRoot 'psmux';      Target = Join-Path $env:USERPROFILE  '.config\psmux'	}
 
     @{ Source = Join-Path $ScriptRoot 'powershell'; Target = Join-Path $documents 'Powershell' }

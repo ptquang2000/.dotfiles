@@ -1,6 +1,0 @@
-[submodule "mpv/scripts/thumpfast"]
-	path = mpv/scripts/thumpfast
-	url = https://github.com/po5/thumbfast.git
-[submodule "nvim-init"]
-	path = nvim-init
-	url = https://github.com/ptquang2000/nvim-init.git
