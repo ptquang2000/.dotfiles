@@ -15,7 +15,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 dest="${1:-$HOME/.claude}"
 (( $# )) && shift
-(( $# )) || set -- CLAUDE.md settings.json statusline.sh statusline.ps1 stops.py
+(( $# )) || set -- CLAUDE.md settings.json statusline.sh stops.py
 
 mkdir -p "$dest"
 for name in "$@"; do

@@ -21,7 +21,7 @@ param([string]$Dest = (Join-Path $HOME '.claude'))
 
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-foreach ($name in 'CLAUDE.md', 'settings.json', 'statusline.sh', 'statusline.ps1', 'stops.py') {
+foreach ($name in 'CLAUDE.md', 'settings.json', 'statusline.sh', 'stops.py') {
     $src = Join-Path $PSScriptRoot $name
     $to = Join-Path $Dest $name
     $item = Get-Item -LiteralPath $to -Force -ErrorAction SilentlyContinue
