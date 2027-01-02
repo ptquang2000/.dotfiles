@@ -26,6 +26,12 @@ else
   M.popup = vim.list_extend({ "tmux" }, popup_args)
   table.insert(M.popup, vim.fn.expand("~/.config/tmux/tmux-sessionizer"))
   if vim.fn.has("mac") == 1 then
+    -- Homebrew disabled its sioyek cask (Gatekeeper). Skim loads a changed PDF by itself after:
+    --   brew install --cask skim
+    --   defaults write net.sourceforge.skim-app.skim SKAutoCheckFileUpdate -bool true
+    --   defaults write net.sourceforge.skim-app.skim SKAutoReloadFileUpdate -bool true
+    -- -g keeps the focus in the terminal.
+    M.preview_open = { "open", "-g", "-a", "Skim" }
     -- Mason's clangd cannot find the macOS SDK without querying Apple's clang.
     M.clangd = {
       query_driver = "/usr/bin/clang*,/Library/Developer/CommandLineTools/usr/bin/clang*,/Applications/Xcode*.app/**/clang*",

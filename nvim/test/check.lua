@@ -247,6 +247,14 @@ else
   end
 end
 
+-- The viewer of the Typst preview.
+local viewer = vim.g.preview.typst.open
+if target_os == "mac" then
+  eq(table.concat(viewer, " "), "open -g -a Skim", "preview viewer")
+else
+  eq(viewer[1], "sioyek", "preview viewer")
+end
+
 -- clangd configuration on platforms that need a query driver.
 if target_os == "win32" or target_os == "mac" then
   local cmd = lsp_configs.clangd and lsp_configs.clangd.cmd
